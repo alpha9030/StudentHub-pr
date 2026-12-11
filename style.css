@@ -6369,6 +6369,39 @@ body.theme-dark .resource-visit-link:hover {
     font-size: 14px;
 }
 
+.links-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    border-radius: 12px;
+}
+
+.links-contest-table {
+    margin-top: 0;
+    margin-bottom: 0;
+    min-width: 640px;
+}
+
+.links-contest-table .platform-rank-list a,
+.links-contest-table .platform-rank-list-bold a {
+    color: var(--primary-color);
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.links-contest-table .platform-rank-list a:hover,
+.links-contest-table .platform-rank-list-bold a:hover {
+    text-decoration: underline;
+}
+
+body.theme-dark .links-contest-table .platform-rank-list a,
+body.theme-dark .links-contest-table .platform-rank-list-bold a {
+    color: #93c5fd;
+}
+
+body.theme-dark .links-contest-table th {
+    color: #a5b4fc;
+}
+
 @media (max-width: 640px) {
     .links-hero {
         padding: 20px;

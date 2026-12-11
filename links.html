@@ -115,6 +115,115 @@
             <!-- Category sections rendered dynamically -->
         </main>
 
+        <!-- Weekly Contest Calendar -->
+        <section class="links-category-section links-contest-calendar-section" id="weekly-contest-calendar">
+            <div class="links-category-header">
+                <div>
+                    <h2 class="links-category-title">📅 Weekly Contest Calendar <span class="links-category-count">5 Schedules</span></h2>
+                    <p class="links-category-subtitle">Quick calendar view of live contests and challenges, sorted by day of the week (platforms ordered by preference within each day).</p>
+                </div>
+            </div>
+            <div class="links-table-wrap">
+                <table class="ref-table links-contest-table">
+                    <thead>
+                        <tr>
+                            <th class="col-day">Day of Week</th>
+                            <th class="col-contest">Scheduled Contest / Challenge</th>
+                            <th class="col-platform">Platform (Preference Rank)</th>
+                            <th class="col-timing">Timing / Frequency</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="calendar-day-header">📅 Every Day (Daily)</td>
+                            <td>
+                                <ul class="contest-list">
+                                    <li>LeetCode Daily Challenge</li>
+                                    <li>GeeksforGeeks Problem of the Day (POTD)</li>
+                                    <li>Codeforces Daily Practice Problems</li>
+                                    <li>Codewars Daily Kata</li>
+                                </ul>
+                            </td>
+                            <td class="platform-rank-list">
+                                <a href="https://leetcode.com/" target="_blank" rel="noopener noreferrer">LeetCode (#1)</a><br>
+                                <a href="https://practice.geeksforgeeks.org" target="_blank" rel="noopener noreferrer">GeeksforGeeks (#2)</a><br>
+                                <a href="https://codeforces.com" target="_blank" rel="noopener noreferrer">Codeforces (#5)</a><br>
+                                <a href="https://www.codewars.com" target="_blank" rel="noopener noreferrer">Codewars (#7)</a>
+                            </td>
+                            <td>Midnight UTC / Daily Refresh</td>
+                        </tr>
+                        <tr>
+                            <td class="calendar-day-header">📅 Wednesday</td>
+                            <td>
+                                <ul class="contest-list">
+                                    <li>CodeChef Starters</li>
+                                </ul>
+                            </td>
+                            <td class="platform-rank-list-bold"><a href="https://www.codechef.com" target="_blank" rel="noopener noreferrer">CodeChef (#4)</a></td>
+                            <td>14:30 UTC / 8:00 PM IST (Weekly)</td>
+                        </tr>
+                        <tr>
+                            <td class="calendar-day-header">📅 Saturday</td>
+                            <td>
+                                <ul class="contest-list">
+                                    <li>LeetCode Biweekly Contest</li>
+                                    <li>AtCoder Beginner Contest (ABC)</li>
+                                </ul>
+                            </td>
+                            <td class="platform-rank-list">
+                                <a href="https://leetcode.com/" target="_blank" rel="noopener noreferrer">LeetCode (#1)</a><br>
+                                <a href="https://atcoder.jp" target="_blank" rel="noopener noreferrer">AtCoder (#6)</a>
+                            </td>
+                            <td>
+                                14:30 UTC / 8:00 PM IST (Biweekly - alternate Saturdays)<br>
+                                12:00 UTC / 9:00 PM JST (Weekly)
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="calendar-day-header">📅 Sunday</td>
+                            <td>
+                                <ul class="contest-list">
+                                    <li>LeetCode Weekly Contest</li>
+                                    <li>GeeksforGeeks Weekly Contest</li>
+                                    <li>AtCoder Regular Contest (ARC)</li>
+                                </ul>
+                            </td>
+                            <td class="platform-rank-list">
+                                <a href="https://leetcode.com/" target="_blank" rel="noopener noreferrer">LeetCode (#1)</a><br>
+                                <a href="https://practice.geeksforgeeks.org" target="_blank" rel="noopener noreferrer">GeeksforGeeks (#2)</a><br>
+                                <a href="https://atcoder.jp" target="_blank" rel="noopener noreferrer">AtCoder (#6)</a>
+                            </td>
+                            <td>
+                                02:30 AM UTC / 8:00 AM IST (Weekly)<br>
+                                13:30 UTC / 7:00 PM IST (Weekly)<br>
+                                12:00 UTC / 9:00 PM JST (Alternating Sundays)
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="calendar-day-header">📅 Variable / Flexible</td>
+                            <td>
+                                <ul class="contest-list">
+                                    <li>HackerRank Interview Preparation Kits</li>
+                                    <li>Codeforces Regular Rounds (Div. 1-4)</li>
+                                    <li>Exercism Language Tracks</li>
+                                </ul>
+                            </td>
+                            <td class="platform-rank-list">
+                                <a href="https://www.hackerrank.com" target="_blank" rel="noopener noreferrer">HackerRank (#3)</a><br>
+                                <a href="https://codeforces.com" target="_blank" rel="noopener noreferrer">Codeforces (#5)</a><br>
+                                <a href="https://exercism.org/" target="_blank" rel="noopener noreferrer">Exercism (#8)</a>
+                            </td>
+                            <td>
+                                Self-paced / Flexible<br>
+                                2-3 times per week (Variable)<br>
+                                Self-paced / Flexible
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
         <!-- Empty State -->
         <div id="links-empty-state" class="links-empty-state" style="display: none;">
             <div class="links-empty-icon">🔍</div>
@@ -596,6 +705,8 @@
             const totalCountEl = document.getElementById('links-total-count');
             const categoryCountEl = document.getElementById('links-category-count');
             const bookmarkCountEl = document.getElementById('links-bookmark-count');
+            const contestCalendarSection = document.getElementById('weekly-contest-calendar');
+            const contestCalendarRows = contestCalendarSection ? contestCalendarSection.querySelectorAll('tbody tr') : [];
 
             function loadBookmarks() {
                 try {
@@ -766,11 +877,31 @@
                     });
                 });
 
+                // Update Weekly Contest Calendar visibility & search filtering
+                let contestVisible = false;
+                if (contestCalendarSection) {
+                    const showForCategory = !showBookmarksOnly && (activeCategory === 'all' || activeCategory === 'practice-platforms');
+                    if (!showForCategory) {
+                        contestCalendarSection.style.display = 'none';
+                    } else {
+                        const q = searchQuery.toLowerCase();
+                        const calendarMatchesHeader = !q || 'weekly contest calendar schedule'.includes(q);
+                        let visibleRowCount = 0;
+                        contestCalendarRows.forEach(row => {
+                            const rowMatch = !q || calendarMatchesHeader || row.textContent.toLowerCase().includes(q);
+                            row.style.display = rowMatch ? '' : 'none';
+                            if (rowMatch) visibleRowCount++;
+                        });
+                        contestVisible = visibleRowCount > 0;
+                        contestCalendarSection.style.display = contestVisible ? '' : 'none';
+                    }
+                }
+
                 // Update summary & empty state
                 const isFiltered = activeCategory !== 'all' || showBookmarksOnly || searchQuery.length > 0;
                 resetFiltersBtn.style.display = isFiltered ? 'inline-flex' : 'none';
 
-                if (visibleCount === 0) {
+                if (visibleCount === 0 && !contestVisible) {
                     directoryMain.style.display = 'none';
                     emptyState.style.display = 'block';
                     if (showBookmarksOnly && bookmarkedIds.size === 0) {
@@ -782,7 +913,7 @@
                     }
                     resultsSummary.textContent = `Showing 0 of ${totalResources} resources`;
                 } else {
-                    directoryMain.style.display = '';
+                    directoryMain.style.display = visibleCount > 0 ? '' : 'none';
                     emptyState.style.display = 'none';
                     resultsSummary.textContent = isFiltered
                         ? `Showing ${visibleCount} of ${totalResources} resources`
