@@ -227,7 +227,6 @@
                         <li><a href="#career-interview-prep" id="nav-interview-prep">Career Interview Prep</a></li>
                         <li><a href="#career-internships" id="nav-internships">Internships</a></li>
                         <li><a href="#resume-builders" id="nav-resume-builders">Resume Builders</a></li>
-                        <li><a href="#weekly-contest-calendar">Weekly Contests</a></li>
                     </ul>
                 </nav>
             </aside>
@@ -2819,108 +2818,6 @@
                         </a>
                     </div>
                 </section>
-
-                <!-- 16. Weekly Contest Calendar -->
-                <h3 id="weekly-contest-calendar" class="contest-calendar-heading">📅 Weekly Contest Calendar</h3>
-                <p class="contest-calendar-desc">Quick calendar view of live contests and challenges, sorted by day of the week (platforms ordered by preference within each day):</p>
-                
-                <table class="ref-table">
-                    <thead>
-                        <tr>
-                            <th class="col-day">Day of Week</th>
-                            <th class="col-contest">Scheduled Contest / Challenge</th>
-                            <th class="col-platform">Platform (Preference Rank)</th>
-                            <th class="col-timing">Timing / Frequency</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td class="calendar-day-header">📅 Every Day (Daily)</td>
-                            <td>
-                                <ul class="contest-list">
-                                    <li>LeetCode Daily Challenge</li>
-                                    <li>GeeksforGeeks Problem of the Day (POTD)</li>
-                                    <li>Codeforces Daily Practice Problems</li>
-                                    <li>Codewars Daily Kata</li>
-                                </ul>
-                            </td>
-                            <td class="platform-rank-list">
-                                LeetCode (#1)<br>
-                                GeeksforGeeks (#2)<br>
-                                Codeforces (#5)<br>
-                                Codewars (#7)
-                            </td>
-                            <td>Midnight UTC / Daily Refresh</td>
-                        </tr>
-                        <tr>
-                            <td class="calendar-day-header">📅 Wednesday</td>
-                            <td>
-                                <ul class="contest-list">
-                                    <li>CodeChef Starters</li>
-                                </ul>
-                            </td>
-                            <td class="platform-rank-list-bold">CodeChef (#4)</td>
-                            <td>14:30 UTC / 8:00 PM IST (Weekly)</td>
-                        </tr>
-                        <tr>
-                            <td class="calendar-day-header">📅 Saturday</td>
-                            <td>
-                                <ul class="contest-list">
-                                    <li>LeetCode Biweekly Contest</li>
-                                    <li>AtCoder Beginner Contest (ABC)</li>
-                                </ul>
-                            </td>
-                            <td class="platform-rank-list">
-                                LeetCode (#1)<br>
-                                AtCoder (#6)
-                            </td>
-                            <td>
-                                14:30 UTC / 8:00 PM IST (Biweekly - alternate Saturdays)<br>
-                                12:00 UTC / 9:00 PM JST (Weekly)
-                            </td>
-                        </tr>
-                        <tr>
-                            <td class="calendar-day-header">📅 Sunday</td>
-                            <td>
-                                <ul class="contest-list">
-                                    <li>LeetCode Weekly Contest</li>
-                                    <li>GeeksforGeeks Weekly Contest</li>
-                                    <li>AtCoder Regular Contest (ARC)</li>
-                                </ul>
-                            </td>
-                            <td class="platform-rank-list">
-                                LeetCode (#1)<br>
-                                GeeksforGeeks (#2)<br>
-                                AtCoder (#6)
-                            </td>
-                            <td>
-                                02:30 AM UTC / 8:00 AM IST (Weekly)<br>
-                                13:30 UTC / 7:00 PM IST (Weekly)<br>
-                                12:00 UTC / 9:00 PM JST (Alternating Sundays)
-                            </td>
-                        </tr>
-                        <tr>
-                            <td class="calendar-day-header">📅 Variable / Flexible</td>
-                            <td>
-                                <ul class="contest-list">
-                                    <li>HackerRank Interview Preparation Kits</li>
-                                    <li>Codeforces Regular Rounds (Div. 1-4)</li>
-                                    <li>Exercism Language Tracks</li>
-                                </ul>
-                            </td>
-                            <td class="platform-rank-list">
-                                HackerRank (#3)<br>
-                                Codeforces (#5)<br>
-                                Exercism (#8)
-                            </td>
-                            <td>
-                                Self-paced / Flexible<br>
-                                2-3 times per week (Variable)<br>
-                                Self-paced / Flexible
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
             </main>
     </div>
     </div>
@@ -10886,7 +10783,6 @@
             if (!refInput || !careerSelect) return;
 
             const categories = document.querySelectorAll('.ref-category-section');
-            const tableRows = document.querySelectorAll('.ref-table tbody tr');
             const mainHeadings = document.querySelectorAll('main > h2, main > p');
 
             const careerMapping = {
@@ -10894,7 +10790,7 @@
                     'academic-mathematics', 'computer-science-foundations', 'software-engineering-practices',
                     'frontend-development', 'backend-development', 'database-systems', 'mobile-app-development',
                     'devops-cloud', 'cybersecurity-web-security', 'data-science', 'ml-ai', 'generative-ai-llms',
-                    'web3-blockchain', 'government-competitive-exams', 'weekly-contest-calendar'
+                    'web3-blockchain', 'government-competitive-exams'
                 ],
                 // IT / Technical Roles
                 frontend: [
@@ -12613,37 +12509,6 @@ function applyFilters() {
                         section.style.display = 'none';
                     }
                 });
-
-                // 3. Filter Calendar Table Rows (Weekly Contests)
-                const contestHeading = document.getElementById('weekly-contest-calendar');
-                const contestSection = contestHeading ? contestHeading.closest('section') || contestHeading : null;
-                const hasContests = allowedSections.includes('weekly-contest-calendar');
-
-                if (contestSection) {
-                    if (!hasContests) {
-                        contestSection.style.display = 'none';
-                    } else {
-                        let hasVisibleRow = false;
-                        const calendarTable = document.querySelector('.ref-table');
-                        const contestIntro = document.querySelector('#weekly-contest-calendar + p');
-
-                        tableRows.forEach(row => {
-                            const text = row.textContent.toLowerCase();
-                            if (q === '' || text.includes(q)) {
-                                row.style.display = '';
-                                hasVisibleRow = true;
-                            } else {
-                                row.style.display = 'none';
-                            }
-                        });
-
-                        const tableShouldShow = (q === '' || hasVisibleRow);
-                        if (contestHeading) contestHeading.style.display = tableShouldShow ? '' : 'none';
-                        if (contestIntro) contestIntro.style.display = tableShouldShow ? '' : 'none';
-                        if (calendarTable) calendarTable.style.display = tableShouldShow ? '' : 'none';
-                        contestSection.style.display = tableShouldShow ? '' : 'none';
-                    }
-                }
 
                 // Sync the scrollspy highlight
                 onScroll();
