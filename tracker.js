@@ -38,7 +38,6 @@
     function applySettings() {
         const savedAppearance = localStorage.getItem('siteAppearanceMode') || 'system';
         const savedFontSize = localStorage.getItem('siteFontSize') || 'medium';
-        const savedViewMode = localStorage.getItem('siteViewMode') || 'laptop';
 
         // Resolve active theme based on appearance mode
         let resolvedTheme = 'light';
@@ -62,14 +61,6 @@
         }
         document.body.classList.add('font-size-' + savedFontSize);
 
-        // Apply view mode classes to body
-        document.body.classList.remove('view-mode-phone', 'view-mode-tab', 'view-mode-laptop', 'view-mode-active-body');
-        if (savedViewMode === 'phone' || savedViewMode === 'tab') {
-            document.body.classList.add('view-mode-tab', 'view-mode-active-body');
-        } else {
-            document.body.classList.add('view-mode-laptop');
-        }
-
         // Sync dropdown selectors on the current page if they exist
         const appearanceSelect = document.getElementById('theme-appearance-select');
         if (appearanceSelect) {
@@ -78,10 +69,6 @@
         const fontSelect = document.getElementById('font-size-select');
         if (fontSelect) {
             fontSelect.value = savedFontSize;
-        }
-        const viewModeSelect = document.getElementById('view-mode-select');
-        if (viewModeSelect) {
-            viewModeSelect.value = savedViewMode === 'phone' ? 'tab' : savedViewMode;
         }
 
         // Update Sun/Moon icon toggle
@@ -126,11 +113,6 @@
         applySettings();
     };
 
-    window.changeViewMode = function(viewModeName) {
-        localStorage.setItem('siteViewMode', viewModeName);
-        applySettings();
-    };
-
     window.resetPreferences = function() {
         localStorage.removeItem('siteTheme');
         localStorage.removeItem('siteAppearanceMode');
@@ -138,11 +120,6 @@
         localStorage.removeItem('siteViewMode');
         alert("Preferences reset successfully! Reloading page...");
         window.location.reload();
-    };
-
-    window.changeViewMode = function(viewModeName) {
-        localStorage.setItem('siteViewMode', viewModeName);
-        applySettings();
     };
 
     window.toggleSettingsMenu = function(event) {
@@ -242,146 +219,6 @@
 
 
     
-    function injectViewModeStyles() {
-        if (document.getElementById('view-mode-styles')) return;
-
-        // Dynamic style injection to bypass any cached style.css issues
-        const style = document.createElement('style');
-        style.id = 'view-mode-styles';
-        style.innerHTML = `
-            body.view-mode-active-body {
-                background-color: #0f172a !important;
-                transition: background-color 0.3s ease;
-                padding-top: 0 !important;
-                box-sizing: border-box;
-            }
-            body.view-mode-phone {
-                display: flex !important;
-                justify-content: center !important;
-                align-items: flex-start !important;
-            }
-            body.view-mode-phone .app-container,
-            body.view-mode-phone .admin-container {
-                width: 375px !important;
-                max-width: 375px !important;
-                height: 780px !important;
-                overflow-y: auto !important;
-                border: 14px solid #000000 !important;
-                border-radius: 40px !important;
-                box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5) !important;
-                margin: 40px auto !important;
-                background-color: var(--bg-card, #ffffff) !important;
-                transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
-                box-sizing: border-box !important;
-                position: relative !important;
-            }
-            body.view-mode-tab {
-                display: flex !important;
-                justify-content: center !important;
-                align-items: flex-start !important;
-            }
-            body.view-mode-tab .app-container,
-            body.view-mode-tab .admin-container {
-                width: 768px !important;
-                max-width: 768px !important;
-                height: 1024px !important;
-                overflow-y: auto !important;
-                border: 18px solid #000000 !important;
-                border-radius: 28px !important;
-                box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5) !important;
-                margin: 40px auto !important;
-                background-color: var(--bg-card, #ffffff) !important;
-                transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
-                box-sizing: border-box !important;
-                position: relative !important;
-            }
-            body.view-mode-phone .track-card,
-            body.view-mode-phone .platform-card,
-            body.view-mode-tab .track-card,
-            body.view-mode-tab .platform-card {
-                width: 96% !important;
-                float: none !important;
-                display: block !important;
-                margin: 10px auto !important;
-            }
-            body.view-mode-phone .ref-links-grid li,
-            body.view-mode-tab .ref-links-grid li {
-                width: 100% !important;
-                margin: 0 !important;
-            }
-            body.view-mode-phone .reference-layout,
-            body.view-mode-tab .reference-layout {
-                flex-direction: column !important;
-            }
-            body.view-mode-phone .reference-layout aside,
-            body.view-mode-tab .reference-layout aside {
-                width: 100% !important;
-                position: static !important;
-                margin-bottom: 20px !important;
-            }
-            body.view-mode-phone .reference-layout main,
-            body.view-mode-tab .reference-layout main {
-                margin-left: 0 !important;
-            }
-            body.view-mode-phone .modal-footer-info,
-            body.view-mode-phone .modal-footer-buttons,
-            body.view-mode-tab .modal-footer-info,
-            body.view-mode-tab .modal-footer-buttons {
-                float: none !important;
-                display: block !important;
-                text-align: center !important;
-                margin-bottom: 10px !important;
-            }
-            body.view-mode-phone .control-row,
-            body.view-mode-tab .control-row {
-                flex-direction: column !important;
-                align-items: stretch !important;
-            }
-            body.view-mode-phone .ref-control-left,
-            body.view-mode-phone .ref-control-right,
-            body.view-mode-tab .ref-control-left,
-            body.view-mode-tab .ref-control-right {
-                text-align: center !important;
-                width: 100% !important;
-            }
-            body.view-mode-phone .ref-control-left .search-input,
-            body.view-mode-tab .ref-control-left .search-input {
-                width: 100% !important;
-                max-width: 100% !important;
-                margin-bottom: 10px !important;
-            }
-            body.view-mode-phone .ref-control-left label,
-            body.view-mode-phone .ref-control-left select,
-            body.view-mode-tab .ref-control-left label,
-            body.view-mode-tab .ref-control-left select {
-                display: block !important;
-                margin: 10px auto !important;
-                width: 100% !important;
-            }
-            body.view-mode-phone .tracks-title,
-            body.view-mode-phone .search-container-right,
-            body.view-mode-tab .tracks-title,
-            body.view-mode-tab .search-container-right {
-                float: none !important;
-                text-align: center !important;
-                width: 100% !important;
-                margin-bottom: 10px !important;
-            }
-            body.view-mode-phone .search-container-right,
-            body.view-mode-tab .search-container-right {
-                margin: 0 auto !important;
-            }
-            body.view-mode-phone .filter-group,
-            body.view-mode-tab .filter-group {
-                width: 96% !important;
-                margin-right: 0 !important;
-                margin-bottom: 10px !important;
-            }
-        `;
-        document.head.appendChild(style);
-        applySettings();
-    }
-
     function injectThemeToggle() {
         if (document.querySelector('.site-theme-toggle') || document.querySelector('.theme-toggle-btn')) return;
 
@@ -416,7 +253,7 @@
 
     function initPage() {
         standardizeSubjectPage();
-        injectViewModeStyles();
+        applySettings();
         injectThemeToggle();
     }
 
@@ -428,7 +265,7 @@
 
     // Listen for storage events (updates in other tabs/windows)
     window.addEventListener('storage', function(e) {
-        if (e.key === 'siteTheme' || e.key === 'siteFontSize' || e.key === 'siteViewMode') {
+        if (e.key === 'siteTheme' || e.key === 'siteFontSize' || e.key === 'siteAppearanceMode') {
             applySettings();
         }
     });

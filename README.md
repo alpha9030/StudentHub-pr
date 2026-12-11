@@ -26,7 +26,7 @@ To personalize the workspace, users simply enter their **Name** and **Education 
 - **🎓 Department Curriculum Explorer:** Filter recommended subjects by department (`CSE`, `IT`, `ECE`, `EEE`, `ME`, `CE`, `BCA`) and academic year.
 - **📝 Pravio Digital Notes:** Take structured notes, sketch on a drawing canvas, build flowcharts, and practice with flashcards and quizzes.
 - **⏱️ Study Utilities:** Customizable Pomodoro focus timer, stopwatch with lap history, personal study milestone checklist, and a Daily CS Trivia Challenge.
-- **🌓 Display & Accessibility Controls:** Light/Dark/System themes, adjustable font sizes, and Desktop/Compact view modes.
+- **🌓 Display & Accessibility Controls:** Light/Dark/System themes and adjustable font sizes.
 
 ---
 
