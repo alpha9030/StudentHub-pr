@@ -69,7 +69,7 @@
             </div>
             <nav class="main-nav">
                 <a href="index.html#landing" id="nav-landing">Home</a>
-                <a href="index.html#auth" id="nav-auth">Account</a>
+                <a href="account.html" id="nav-auth">Profile</a>
                 <a href="reference.html" id="nav-references">References</a>
                 <a href="index.html#notes" id="nav-notes">Pravio Notes</a>
             </nav>
@@ -110,9 +110,6 @@
                         </select>
                     </div>
                     <button onclick="resetPreferences()" class="btn btn-secondary reset-prefs-btn" style="width: 100%; margin-top: 4px; margin-bottom: 8px; padding: 6px; font-size: 13px; font-weight: 600; border-radius: 8px; background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-body); cursor: pointer; transition: background 0.2s;" onmouseover="this.style.background='var(--border-color)'" onmouseout="this.style.background='var(--bg-card)'">Reset Preferences</button>
-                    <div class="settings-dropdown-divider"></div>
-                    <button id="signout-btn" onclick="doSignOut()" class="btn btn-secondary signout-dropdown-btn" style="display: none; width: 100%;">Sign Out</button>
-                    <button id="delete-btn" onclick="doDeleteAccount()" class="btn delete-dropdown-btn" style="display: none; width: 100%; margin-top: 8px; background-color: #ef4444; color: white; border: none; padding: 8px; border-radius: 8px; font-weight: 600; cursor: pointer; transition: background-color 0.2s;" onmouseover="this.style.background='#dc2626'" onmouseout="this.style.background='#ef4444'">Delete Account</button>
                 </div>
             </div>
         </header>
@@ -120,34 +117,25 @@
         <!-- Privacy Policy Card -->
         <div class="privacy-card">
             <h1>Privacy Policy</h1>
-            <div class="privacy-meta">Last updated: June 18, 2026</div>
+            <div class="privacy-meta">Last updated: December 11, 2026</div>
             
-            <p>Welcome to Student Hub. We are committed to protecting your personal information and your right to privacy. This Privacy Policy outlines how we handle your information when you interact with our platform, specifically when using external authentication options like "Continue with Google".</p>
+            <p>Welcome to Student Hub. Student Hub is a free, open public reference website designed to respect your privacy by not requiring accounts, passwords, or email addresses.</p>
 
-            <h2>1. Information Shared by google.com</h2>
-            <p>To facilitate a seamless sign-in experience, when you click "Continue with Google", google.com will share the following profile details with our site:</p>
+            <h2>1. Information You Provide</h2>
+            <p>To personalize your study workspace, you may optionally enter:</p>
             <ul>
-                <li><strong>Name:</strong> Your Google account display name, which is used to personalize your student profile within our app.</li>
-                <li><strong>Email Address:</strong> Your Google email address, which is used as your unique scholastic log ID.</li>
-                <li><strong>Profile Picture:</strong> Your Google public avatar, used to represent your profile on active dashboards.</li>
+                <li><strong>Display Name:</strong> Used only to greet you in your local study workspace.</li>
+                <li><strong>Education Level:</strong> Used to align recommended study tracks and curriculum guides.</li>
             </ul>
 
-            <h2>2. How We Use This Information</h2>
-            <p>The information received from Google is utilized exclusively for:</p>
-            <ul>
-                <li>Creating or mapping your academic profile and credentials.</li>
-                <li>Permitting secure, credentialed access to course materials, learning tracker pages, and references.</li>
-                <li>Customizing the Student Hub user interface based on your account settings.</li>
-            </ul>
+            <h2>2. Local Browser Storage</h2>
+            <p>Student Hub does not collect your email address, password, or personal identity on a server. Your display name, education level, theme preferences, study notes, and checklist progress are stored locally in your own browser (<code>localStorage</code>).</p>
 
-            <h2>3. Information Protection & Consent</h2>
-            <p>We value your data privacy. We do not sell, license, or share your profile details with external advertising agencies or unrelated third parties. Any user data stored in our databases is protected with secure standard encryption and storage practices.</p>
+            <h2>3. No Third-Party Data Sharing</h2>
+            <p>We do not sell, rent, or share personal profile data with third-party advertisers or data brokers. You can reset your profile or clear your browser preferences at any time from the Settings menu or the <a href="account.html" style="color: var(--primary-color);">Profile</a> page.</p>
 
-            <h2>4. Data Retention and Account Deletion</h2>
-            <p>You have full control over your data. You may delete your account and clear all related academic records, credentials, and progress tracking at any time directly through the Settings dropdown in your Account dashboard.</p>
-
-            <h2>5. Contact Us</h2>
-            <p>If you have any questions or feedback regarding this Privacy Policy or your data, please contact the Student Hub project coordinators.</p>
+            <h2>4. Contact Us</h2>
+            <p>If you have any questions or feedback regarding this Privacy Policy, please contact the Student Hub project maintainers.</p>
         </div>
     </div>
     <script src="tracker.js?v=1.0.3"></script>

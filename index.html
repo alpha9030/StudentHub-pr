@@ -890,8 +890,8 @@
             </div>
             <nav class="main-nav">
                 <a href="index.html#landing" id="nav-landing" onclick="showView('landing'); return false;" class="active">Home</a>
-                <a href="index.html#auth" id="nav-auth" onclick="showView('auth'); return false;">Account</a>
-                <a href="reference.html" onclick="return checkReferenceAccess(event)" id="nav-references">References</a>
+                <a href="index.html#auth" id="nav-auth" onclick="showView('auth'); return false;">Profile</a>
+                <a href="reference.html" id="nav-references">References</a>
                 <a href="index.html#notes" id="nav-notes" onclick="showView('notes'); return false;">Pravio Notes</a>
             </nav>
             <div class="header-controls unified-toolbar">
@@ -931,34 +931,26 @@
                         </select>
                     </div>
                     <button onclick="resetPreferences()" class="btn btn-secondary reset-prefs-btn" style="width: 100%; margin-top: 4px; margin-bottom: 8px; padding: 6px; font-size: 13px; font-weight: 600; border-radius: 8px; background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-body); cursor: pointer; transition: background 0.2s;" onmouseover="this.style.background='var(--border-color)'" onmouseout="this.style.background='var(--bg-card)'">Reset Preferences</button>
-                    <div class="settings-dropdown-divider"></div>
-                    <button id="signout-btn" onclick="doSignOut()" class="btn btn-secondary signout-dropdown-btn" style="display: none; width: 100%;">Sign Out</button>
-                    <button id="delete-btn" onclick="doDeleteAccount()" class="btn delete-dropdown-btn" style="display: none; width: 100%; margin-top: 8px; background-color: #ef4444; color: white; border: none; padding: 8px; border-radius: 8px; font-weight: 600; cursor: pointer; transition: background-color 0.2s;" onmouseover="this.style.background='#dc2626'" onmouseout="this.style.background='#ef4444'">Delete Account</button>
+                    <button id="clear-profile-dropdown-btn" onclick="clearProfile()" class="btn btn-secondary" style="display: none; width: 100%; padding: 6px; font-size: 13px; font-weight: 600; border-radius: 8px;">Reset Profile</button>
                 </div>
             </div>
         </header>
 
         <script>
             function isAuthReady() {
-                if (window.StudentHubAuth && typeof window.StudentHubAuth.isUserAuthenticatedAndVerified === 'function') {
-                    return window.StudentHubAuth.isUserAuthenticatedAndVerified();
-                }
-                const loggedIn = localStorage.getItem('isLoggedIn') === 'true';
-                const verified = localStorage.getItem('emailVerified') === 'true';
-                const mfaPending = localStorage.getItem('mfaPending') === 'true';
-                const mfaEnabled = localStorage.getItem('mfaEnabled') === 'true';
-                const aal = localStorage.getItem('authAal') || 'aal1';
-                return loggedIn && verified && !mfaPending && (!mfaEnabled || aal === 'aal2');
+                return true;
             }
 
-            function checkReferenceAccess(event) {
-                if (!isAuthReady()) {
-                    event.preventDefault();
-                    alert("Access Denied: You must verify your email and sign in (including 2FA if enabled) to view Scholastic Reference Materials. Redirecting to Enrollment Terminal...");
-                    showView('auth');
-                    return false;
-                }
+            function checkReferenceAccess() {
                 return true;
+            }
+
+            function handleGetStarted() {
+                if (window.StudentHubProfile && window.StudentHubProfile.hasProfile()) {
+                    showView('dashboard');
+                } else {
+                    showView('auth');
+                }
             }
         </script>
 
@@ -984,12 +976,12 @@
                         StudentHub is your all-in-one personalized platform designed to help you track syllabus checklists, configure learning goals, practice interactive coding quizzes, and access curriculum materials—all structured to accelerate your technical and academic growth.
                     </p>
                     <div class="hero-actions-modern">
-                        <button onclick="showView('auth')" class="btn-primary-modern">
+                        <button onclick="handleGetStarted()" class="btn-primary-modern">
                             <span>Get Started</span>
                             <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
                         </button>
                         <button onclick="showView('dashboard')" class="btn-secondary-modern">
-                            <span>Explore as Guest</span>
+                            <span>Open Workspace</span>
                         </button>
                     </div>
                 </div>
@@ -1166,154 +1158,82 @@
             <!-- Bottom CTA Section -->
             <div class="bottom-cta-section-modern">
                 <h3 class="bottom-cta-title">Ready to take control of your studies?</h3>
-                <p class="bottom-cta-subtitle">Enroll now to track your progress and boost your academic score.</p>
+                <p class="bottom-cta-subtitle">Enter your name and education level to personalize your study workspace—no sign-in required.</p>
                 <div class="bottom-cta-actions">
-                    <button onclick="showView('auth')" class="btn-primary-modern cta-btn">
-                        <span>Enroll Academic Account</span>
+                    <button onclick="handleGetStarted()" class="btn-primary-modern cta-btn">
+                        <span>Set Study Profile</span>
                     </button>
                     <button onclick="showView('dashboard')" class="btn-secondary-modern cta-btn">
-                        <span>Enter Workspace (Guest Access)</span>
+                        <span>Open Study Workspace</span>
                     </button>
                 </div>
                 
                 <p class="directory-link-p-modern">
-                    Access offline syllabus reference lists: <a href="reference.html" onclick="return checkReferenceAccess(event)" class="directory-link-modern">Reference Materials Directory</a>.
+                    Access syllabus reference lists: <a href="reference.html" class="directory-link-modern">Reference Materials Directory</a>.
                 </p>
             </div>
         </div>
 
-        <!-- ==================== VIEW 2: ENROLLMENT TERMINAL ==================== -->
+        <!-- ==================== VIEW 2: QUICK PROFILE SETUP ==================== -->
         <div id="auth-panel" class="view-panel">
-            <!-- Active Profile Details (Shown when logged in) -->
+            <!-- Active Profile Details (Shown when Name & Education Level are saved) -->
             <div id="profile-details-panel" style="display: none; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 16px; padding: 30px; margin-top: 20px;">
-                <h2 style="margin-top: 0; border: none; padding-bottom: 12px; color: var(--text-body); font-weight: 700; border-bottom: 1px solid var(--border-color);">👤 Active Student Profile</h2>
-                <p style="color: var(--text-muted); margin-bottom: 24px;">You can view and update your academic details below:</p>
-                <div style="display: grid; grid-template-columns: 140px 1fr; gap: 16px 12px; font-size: 15px; margin-bottom: 20px; color: var(--text-body); align-items: center;">
-                    <strong>Scholar Name:</strong> <span id="profile-name" style="font-weight: 600;"></span>
-                    
-                    <label for="profile-dept-select" style="font-weight: bold; margin: 0;">Department:</label>
-                    <select id="profile-dept-select" style="padding: 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-container); color: var(--text-body); font-size: 14px;" onchange="saveProfileDropdowns()">
-                        <option value="unspecified" disabled selected>-- Select Department --</option>
-                        <option value="cse">Computer Science & Engineering (CSE)</option>
-                        <option value="it">Information Technology (IT)</option>
-                        <option value="ece">Electronics & Communication Engineering (ECE)</option>
-                        <option value="eee">Electrical & Electronics Engineering (EEE)</option>
-                        <option value="me">Mechanical Engineering (ME)</option>
-                        <option value="ce">Civil Engineering (CE)</option>
-                        <option value="bca">Bachelor of Computer Applications (BCA)</option>
-                    </select>
-                    
-                    <label for="profile-grade-select" style="font-weight: bold; margin: 0;">Academic Year:</label>
+                <h2 style="margin-top: 0; border: none; padding-bottom: 12px; color: var(--text-body); font-weight: 700; border-bottom: 1px solid var(--border-color);">👤 Your Study Profile</h2>
+                <p style="color: var(--text-muted); margin-bottom: 24px;">Your profile is saved locally in your browser—no email or password needed.</p>
+                <div style="display: grid; grid-template-columns: 150px 1fr; gap: 16px 12px; font-size: 15px; margin-bottom: 24px; color: var(--text-body); align-items: center;">
+                    <label for="profile-name-edit" style="font-weight: bold; margin: 0;">Your Name:</label>
+                    <input type="text" id="profile-name-edit" style="padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-container); color: var(--text-body); font-size: 14px;" onchange="saveProfileDropdowns()">
+
+                    <label for="profile-grade-select" style="font-weight: bold; margin: 0;">Education Level:</label>
                     <select id="profile-grade-select" style="padding: 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-container); color: var(--text-body); font-size: 14px;" onchange="saveProfileDropdowns()">
-                        <option value="unspecified" disabled selected>-- Select Year Standing --</option>
-                        <option value="freshman">1st Year (Freshman)</option>
-                        <option value="sophomore">2nd Year (Sophomore)</option>
-                        <option value="junior">3rd Year (Junior)</option>
-                        <option value="senior">4th Year (Senior)</option>
+                        <option value="unspecified" disabled selected>-- Select Education Level --</option>
+                        <option value="high_school">High School</option>
+                        <option value="diploma">Diploma / Polytechnic</option>
+                        <option value="freshman">Undergraduate - 1st Year</option>
+                        <option value="sophomore">Undergraduate - 2nd Year</option>
+                        <option value="junior">Undergraduate - 3rd Year</option>
+                        <option value="senior">Undergraduate - 4th Year</option>
+                        <option value="postgraduate">Postgraduate / Masters</option>
+                        <option value="self_learner">Self-Learner / Professional</option>
                     </select>
                 </div>
-                <button onclick="doSignOut()" class="btn btn-primary" style="width: 100%; padding: 12px; font-weight: 600; border-radius: 8px; border: none; cursor: pointer; margin-top: 10px;">Log Out & Clear Profile</button>
-                <button onclick="doDeleteAccount()" class="btn" style="width: 100%; padding: 12px; font-weight: 600; border-radius: 8px; border: 1px solid #ef4444; background: transparent; color: #ef4444; margin-top: 10px; cursor: pointer; transition: all 0.2s;" onmouseover="this.style.background='#ef4444'; this.style.color='white';" onmouseout="this.style.background='transparent'; this.style.color='#ef4444';">Delete Account & Clear Progress</button>
+                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                    <button type="button" onclick="showView('dashboard')" class="btn btn-primary" style="flex: 1; padding: 12px; font-weight: 600; border-radius: 8px; border: none; cursor: pointer;">Open Study Workspace</button>
+                    <a href="reference.html" class="btn btn-secondary" style="flex: 1; text-align: center; text-decoration: none; padding: 12px; font-weight: 600; border-radius: 8px;">Browse References</a>
+                </div>
+                <button onclick="clearProfile()" class="btn" style="width: 100%; padding: 12px; font-weight: 600; border-radius: 8px; border: 1px solid #ef4444; background: transparent; color: #ef4444; margin-top: 12px; cursor: pointer; transition: all 0.2s;" onmouseover="this.style.background='#ef4444'; this.style.color='white';" onmouseout="this.style.background='transparent'; this.style.color='#ef4444';">Reset Profile</button>
             </div>
 
-            <!-- Enrollment Forms Container (Shown when logged out) -->
+            <!-- Simple Name & Education Level Setup Form -->
             <div id="auth-forms-container">
-                <h2>Enrollment Terminal</h2>
-                <p>Verify your scholastic credentials or create a new student log profile to begin tracking.</p>
-                
-                <div class="auth-tabs-row">
-                    <button onclick="switchAuthTab('login')" id="btn-tab-login" class="btn btn-primary auth-tab-button" style="border-radius: 4px 0 0 4px;">Student Sign In</button>
-                    <button onclick="switchAuthTab('reg')" id="btn-tab-reg" class="btn btn-secondary auth-tab-button" style="border-radius: 0 4px 4px 0;">Create Account</button>
-                </div>
+                <h2>Quick Study Profile</h2>
+                <p>Enter your name and education level to personalize your workspace. No email, password, or sign-in required.</p>
 
-                <!-- Sign In Form -->
-                <form id="form-login" onsubmit="return doLogin(event)" autocomplete="off">
-                    <label for="login-id">Academic Identity (Email/ID):</label>
-                    <input type="text" id="login-id" placeholder="Enter your academic email address" autocomplete="username" required>
+                <form id="form-profile-setup" onsubmit="return handleProfileSubmit(event)" autocomplete="off">
+                    <label for="profile-input-name">Your Name:</label>
+                    <input type="text" id="profile-input-name" placeholder="Enter your name" autocomplete="off" required>
 
-                    <label for="login-pwd">Access Key (Password):</label>
-                    <input type="password" id="login-pwd" placeholder="Enter your password" autocomplete="current-password" required>
-
-                    <input type="submit" value="Verify Identity & Enter Workspace">
-                </form>
-
-                <!-- Register Form -->
-                <form id="form-reg" onsubmit="return doRegister(event)" style="display: none;" autocomplete="off">
-                    <label for="reg-username">Full Student Name:</label>
-                    <input type="text" id="reg-username" placeholder="e.g., Jane Doe" autocomplete="off" required>
-
-                    <label for="reg-email">University Email Address:</label>
-                    <input type="email" id="reg-email" placeholder="e.g., student@university.edu" autocomplete="off" required>
-
-                    <label for="reg-confirm-email">Confirm Email Address:</label>
-                    <input type="email" id="reg-confirm-email" placeholder="Re-enter your email to confirm" autocomplete="off" required>
-
-                    <label for="reg-pwd">Secret Access Key:</label>
-                    <input type="password" id="reg-pwd" placeholder="Enter a secure password" autocomplete="new-password" required>
-                    <small class="form-helper" style="display: block; margin-top: 4px; color: #888; font-size: 0.85em; margin-bottom: 12px;">Password must be at least 8 characters, containing letters, numbers, and special symbols.</small>
-
-                    <label for="reg-dept">Academic Department:</label>
-                    <select id="reg-dept" required>
-                        <option value="" disabled selected>-- Choose your department --</option>
-                        <option value="cse">Computer Science & Engineering (CSE)</option>
-                        <option value="it">Information Technology (IT)</option>
-                        <option value="ece">Electronics & Communication Engineering (ECE)</option>
-                        <option value="eee">Electrical & Electronics Engineering (EEE)</option>
-                        <option value="me">Mechanical Engineering (ME)</option>
-                        <option value="ce">Civil Engineering (CE)</option>
-                        <option value="bca">Bachelor of Computer Applications (BCA)</option>
+                    <label for="profile-input-level">Education Level:</label>
+                    <select id="profile-input-level" required>
+                        <option value="" disabled selected>-- Select your education level --</option>
+                        <option value="high_school">High School</option>
+                        <option value="diploma">Diploma / Polytechnic</option>
+                        <option value="freshman">Undergraduate - 1st Year</option>
+                        <option value="sophomore">Undergraduate - 2nd Year</option>
+                        <option value="junior">Undergraduate - 3rd Year</option>
+                        <option value="senior">Undergraduate - 4th Year</option>
+                        <option value="postgraduate">Postgraduate / Masters</option>
+                        <option value="self_learner">Self-Learner / Professional</option>
                     </select>
 
-                    <label for="reg-grade">Academic Year Standing:</label>
-                    <select id="reg-grade" required>
-                        <option value="" disabled selected>-- Choose your year --</option>
-                        <option value="freshman">1st Year (Freshman)</option>
-                        <option value="sophomore">2nd Year (Sophomore)</option>
-                        <option value="junior">3rd Year (Junior)</option>
-                        <option value="senior">4th Year (Senior)</option>
-                    </select>
-
-                    <input type="submit" value="Enroll Profile & Enter Workspace">
+                    <input type="submit" value="Save & Enter Workspace">
                 </form>
-                
-                <div class="auth-divider">
-                    <span>OR</span>
-                </div>
-                
-                <div class="google-signin-container" style="width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;">
-                    <button type="button" class="btn-google-auth" onclick="triggerGoogleAuth()" style="width: 100%;">
-                        <svg class="google-icon" viewBox="0 0 24 24" width="20" height="20">
-                            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v3.92h6.69c-.29 1.5-1.14 2.78-2.4 3.62v3.02h3.87c2.27-2.08 3.58-5.15 3.58-8.49z"/>
-                            <path fill="#34A853" d="M12 24c3.24 0 5.97-1.08 7.96-2.91l-3.87-3.02c-1.08.72-2.45 1.16-4.09 1.16-3.15 0-5.81-2.13-6.76-5.01H1.27v3.13C3.26 20.21 7.37 24 12 24z"/>
-                            <path fill="#FBBC05" d="M5.24 14.22c-.24-.72-.38-1.5-.38-2.22s.14-1.5.38-2.22V6.65H1.27C.46 8.27 0 10.08 0 12s.46 3.73 1.27 5.35l3.97-3.13z"/>
-                            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.96 1.19 15.24 0 12 0 7.37 0 3.26 3.79 1.27 7.78l3.97 3.13c.95-2.88 3.61-5.01 6.76-5.01z"/>
-                        </svg>
-                        <span>Continue with Google</span>
-                    </button>
-                    <div class="google-signin-official" style="display: none; width: 100%; margin-top: 5px;"></div>
+
+                <div style="margin-top: 16px; text-align: center; font-size: 13.5px; color: var(--text-muted);">
+                    Prefer to browse right away?
+                    <a href="reference.html" style="color: var(--primary-color); font-weight: 600;">Open Reference Materials</a>
                 </div>
             </div>
-
-            <script>
-                function switchAuthTab(tabName) {
-                    const btnLogin = document.getElementById('btn-tab-login');
-                    const btnReg = document.getElementById('btn-tab-reg');
-                    const formLogin = document.getElementById('form-login');
-                    const formReg = document.getElementById('form-reg');
-
-                    if (tabName === 'login') {
-                        btnLogin.className = "btn btn-primary";
-                        btnReg.className = "btn btn-secondary";
-                        formLogin.style.display = "block";
-                        formReg.style.display = "none";
-                    } else {
-                        btnLogin.className = "btn btn-secondary";
-                        btnReg.className = "btn btn-primary";
-                        formLogin.style.display = "none";
-                        formReg.style.display = "block";
-                    }
-                }
-            </script>
         </div>
 
         <!-- ==================== VIEW 3: SCHOLASTIC WORKSPACE ==================== -->
@@ -1649,29 +1569,16 @@
         
 
         <footer class="app-footer" style="margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--border-color); text-align: center; color: var(--text-muted); font-size: 13px;">
-            <p>&copy; 2026 Student Hub. All Rights Reserved. Protected by Academic and Software Copyright.</p>
+            <p>&copy; 2026 Student Hub. Public Computer Science Reference Portal · <a href="privacy.html" style="color: var(--primary-color);">Privacy Policy</a></p>
         </footer>
     </div>
     <script src="tracker.js?v=1.0.3"></script>
-    <script src="js/auth.js?v=1.0.0"></script>
+    <script src="js/auth.js?v=2.0.0"></script>
     <script src="dashboard_extras.js"></script>
     <script>
-        // Simple page view switching logic
+        // Simple page view switching logic (open public access, no sign-in required)
 
         function showView(viewId) {
-            const loggedIn = isAuthReady();
-
-            // Protect Pravio Notes and Dashboard from unauthenticated/unverified guest access
-            if (!loggedIn && (viewId === 'notes' || viewId === 'dashboard')) {
-                alert("Access Denied: You must verify your email and sign in to access this workspace. Redirecting to Enrollment Terminal...");
-                viewId = 'auth';
-            }
-
-            // Redirect landing to dashboard if user is logged in
-            if (viewId === 'landing' && loggedIn) {
-                viewId = 'dashboard';
-            }
-
             // Hide all top-level view panels
             const panels = document.querySelectorAll('.view-panel');
             panels.forEach(p => p.classList.remove('active'));
@@ -1718,229 +1625,68 @@
             }
         }
 
-        // Note: changeTheme and changeFontSize are now managed globally in tracker.js
-
-        // Handle Student ID login (delegated to shared auth module)
-        async function doLogin(event) {
-            return window.StudentHubAuth.handleLoginSubmit(event);
+        function handleProfileSubmit(event) {
+            return window.StudentHubProfile.handleProfileSubmit(event);
         }
 
-        function validatePasswordStrength(password) {
-            return window.StudentHubAuth.validatePasswordStrength(password);
-        }
-        function validateEmail(email) {
-            return window.StudentHubAuth.validateEmail(email);
-        }
-
-        async function doRegister(event) {
-            return window.StudentHubAuth.handleRegisterSubmit(event);
-        }
-
-
-        // Show Sign Out confirmation modal before signing out
-        function doSignOut() {
-            showSignOutConfirmation();
-        }
-
-        function showSignOutConfirmation() {
-            const modal = document.getElementById('signout-confirm-modal');
-            if (!modal) return;
-            
-            // Check if user is logged in with Google
-            const email = localStorage.getItem('studentEmail');
-            let isGoogleUser = localStorage.getItem('authProvider') === 'google';
-            
-            if (!isGoogleUser && email) {
-                let users = [];
-                try { users = JSON.parse(localStorage.getItem('registeredUsers') || '[]'); } catch(e) { users = []; }
-                if (!Array.isArray(users)) users = [];
-                const foundUser = users.find(u => (u.email || '').toLowerCase() === email.toLowerCase());
-                if (foundUser && foundUser.password === "google_oauth_placeholder") {
-                    isGoogleUser = true;
-                }
-            }
-
-            const pwdSection = document.getElementById('signout-password-setup-section');
-            const savePwdBtn = document.getElementById('signout-save-pwd-btn');
-            const newPwdInput = document.getElementById('signout-new-pwd');
-            
-            if (newPwdInput) newPwdInput.value = '';
-            
-            if (isGoogleUser) {
-                if (pwdSection) pwdSection.style.display = 'block';
-                if (savePwdBtn) savePwdBtn.style.display = 'inline-block';
-            } else {
-                if (pwdSection) pwdSection.style.display = 'none';
-                if (savePwdBtn) savePwdBtn.style.display = 'none';
-            }
-            
-            modal.style.display = 'flex';
-        }
-
-        function closeSignOutModal() {
-            const modal = document.getElementById('signout-confirm-modal');
-            if (modal) modal.style.display = 'none';
-        }
-
-        function handleSignOutSavePassword() {
-            const newPwdInput = document.getElementById('signout-new-pwd');
-            const pwdVal = (newPwdInput ? newPwdInput.value : '').trim();
-            
-            if (!pwdVal) {
-                alert("Please enter a password to save, or click Sign Out to exit without saving.");
-                return;
-            }
-            
-            const strengthError = validatePasswordStrength(pwdVal);
-            if (strengthError) {
-                alert("Weak Password: " + strengthError);
-                return;
-            }
-            
-            // Save the password to the user's account
-            const email = localStorage.getItem('studentEmail');
-            if (email) {
-                let users = [];
-                try { users = JSON.parse(localStorage.getItem('registeredUsers') || '[]'); } catch(e) { users = []; }
-                if (!Array.isArray(users)) users = [];
-                const uIdx = users.findIndex(u => (u.email || '').toLowerCase() === email.toLowerCase());
-                if (uIdx !== -1) {
-                    users[uIdx].password = pwdVal;
-                    localStorage.setItem('registeredUsers', JSON.stringify(users));
-                }
-            }
-            
-            alert("Password saved successfully! Performing sign out...");
-            confirmSignOutDirectly();
-        }
-
-        function confirmSignOutDirectly() {
-            closeSignOutModal();
-            executeSignOutProcess();
-        }
-
-        function executeSignOutProcess() {
-            window.StudentHubAuth.clearAuthSessionPreservePrefs();
-
-            // Reset curriculum dropdowns on landing page
-            const deptSelect = document.getElementById('dept-select');
-            const yearSelect = document.getElementById('year-select');
-            if (deptSelect) deptSelect.value = "";
-            if (yearSelect) yearSelect.value = "";
-
-            // Reset curriculum results
-            const resultDiv = document.getElementById('curriculum-result');
-            if (resultDiv) {
-                resultDiv.innerHTML = `<p style="font-style: italic; color: #666; margin-top: 10px;">Please select both a department and an academic year to view the recommended curriculum.</p>`;
-            }
-
-            // Uncheck all checkboxes in the DOM
-            const checkboxes = document.querySelectorAll('input[type="checkbox"]');
-            checkboxes.forEach(cb => cb.checked = false);
-
+        function clearProfile() {
+            window.StudentHubProfile.clearProfilePreservePrefs();
             updateUserSession();
-            if (window.updateHomepageProgress) {
-                window.updateHomepageProgress();
-            }
             showView('landing');
-        }
-
-        async function doDeleteAccount() {
-            return window.StudentHubAuth.deleteAccountShared();
         }
 
         // Update user display text
         function updateUserSession() {
-            const loggedIn = isAuthReady();
-            const name = localStorage.getItem('studentName') || 'Honored Scholar';
-            const savedGrade = localStorage.getItem('studentGrade');
-            const savedDept = localStorage.getItem('studentDept');
+            const profile = window.StudentHubProfile ? window.StudentHubProfile.getProfile() : { name: '', educationLevel: '' };
+            const configured = window.StudentHubProfile ? window.StudentHubProfile.hasProfile() : false;
+            const name = profile.name || 'Scholar';
+            const levelText = window.StudentHubProfile ? window.StudentHubProfile.formatEducationLevel(profile.educationLevel) : '';
 
             const welcomeHeader = document.getElementById('welcome-heading');
             if (welcomeHeader) {
-                welcomeHeader.innerText = loggedIn ? "Welcome back, " + name + "!" : "Scholar Dashboard";
+                welcomeHeader.innerText = configured ? ("Welcome back, " + name + "!") : "Scholar Dashboard";
             }
 
-            const signOutBtn = document.getElementById('signout-btn');
-            if (signOutBtn) {
-                signOutBtn.style.display = loggedIn ? 'inline-block' : 'none';
+            const clearDropdownBtn = document.getElementById('clear-profile-dropdown-btn');
+            if (clearDropdownBtn) {
+                clearDropdownBtn.style.display = configured ? 'block' : 'none';
             }
-            const deleteBtn = document.getElementById('delete-btn');
-            if (deleteBtn) {
-                deleteBtn.style.display = loggedIn ? 'inline-block' : 'none';
-            }
-            const secMenuBtn = document.getElementById('security-settings-menu-btn');
-            if (secMenuBtn) {
-                secMenuBtn.style.display = loggedIn ? 'block' : 'none';
-            }
-
-            let gradeText = "";
-            if (savedGrade === "freshman") gradeText = "1st Year";
-            else if (savedGrade === "sophomore") gradeText = "2nd Year";
-            else if (savedGrade === "junior") gradeText = "3rd Year";
-            else if (savedGrade === "senior") gradeText = "4th Year";
-
-            let deptText = "";
-            if (savedDept === "cse") deptText = "Computer Science & Engineering (CSE)";
-            else if (savedDept === "it") deptText = "Information Technology (IT)";
-            else if (savedDept === "ece") deptText = "Electronics & Communication Engineering (ECE)";
-            else if (savedDept === "eee") deptText = "Electrical & Electronics Engineering (EEE)";
-            else if (savedDept === "me") deptText = "Mechanical Engineering (ME)";
-            else if (savedDept === "ce") deptText = "Civil Engineering (CE)";
-            else if (savedDept === "bca") deptText = "Bachelor of Computer Applications (BCA)";
 
             const dashProfileDisplay = document.getElementById('dash-profile-display');
             if (dashProfileDisplay) {
-                if (loggedIn && deptText && gradeText) {
-                    dashProfileDisplay.innerText = `${deptText} - ${gradeText}`;
-                } else if (loggedIn) {
-                    dashProfileDisplay.innerText = "Profile Setup Incomplete";
-                } else {
-                    dashProfileDisplay.innerText = "Guest Academic Access";
-                }
+                dashProfileDisplay.innerText = configured && levelText ? levelText : "Public Reference Mode";
             }
 
-            // Toggle Enrollment Terminal panels based on login state
+            // Toggle Profile panels based on whether Name + Education Level are saved
             const profilePanel = document.getElementById('profile-details-panel');
             const authFormsContainer = document.getElementById('auth-forms-container');
 
             if (profilePanel && authFormsContainer) {
-                if (loggedIn) {
+                if (configured) {
                     profilePanel.style.display = 'block';
                     authFormsContainer.style.display = 'none';
 
-                    const profileName = document.getElementById('profile-name');
-                    const profileDeptSelect = document.getElementById('profile-dept-select');
+                    const nameEdit = document.getElementById('profile-name-edit');
                     const profileGradeSelect = document.getElementById('profile-grade-select');
-                    
-                    if (profileName) profileName.innerText = name;
-                    if (profileDeptSelect) profileDeptSelect.value = (savedDept && savedDept !== 'unspecified') ? savedDept : "unspecified";
-                    if (profileGradeSelect) profileGradeSelect.value = (savedGrade && savedGrade !== 'unspecified') ? savedGrade : "unspecified";
-                    if (window.StudentHubAuth && typeof window.StudentHubAuth.refreshSecuritySettingsUI === 'function') {
-                        window.StudentHubAuth.refreshSecuritySettingsUI();
-                    }
+                    if (nameEdit) nameEdit.value = name;
+                    if (profileGradeSelect) profileGradeSelect.value = profile.educationLevel || "unspecified";
                 } else {
                     profilePanel.style.display = 'none';
                     authFormsContainer.style.display = 'block';
                 }
             }
             
-            // Sync dashboard filter dropdowns with logged-in user details if available
+            // Sync curriculum year dropdown if education level maps to year 1-4
             const deptSelect = document.getElementById('dept-select');
             const yearSelect = document.getElementById('year-select');
             if (deptSelect && yearSelect) {
-                if (loggedIn && savedDept && savedDept !== 'unspecified' && savedGrade && savedGrade !== 'unspecified') {
-                    let yearNum = "";
-                    if (savedGrade === 'freshman') yearNum = "1";
-                    else if (savedGrade === 'sophomore') yearNum = "2";
-                    else if (savedGrade === 'junior') yearNum = "3";
-                    else if (savedGrade === 'senior') yearNum = "4";
-
+                const savedDept = localStorage.getItem('studentDept');
+                if (savedDept && savedDept !== 'unspecified') {
                     deptSelect.value = savedDept;
-                    yearSelect.value = yearNum;
-                } else if (!loggedIn) {
-                    deptSelect.value = "";
-                    yearSelect.value = "";
+                }
+                const yearMap = { freshman: '1', sophomore: '2', junior: '3', senior: '4' };
+                if (yearMap[profile.educationLevel]) {
+                    yearSelect.value = yearMap[profile.educationLevel];
                 }
             }
         }
@@ -2249,54 +1995,19 @@
             localStorage.setItem('studentDept', dept);
             localStorage.setItem('studentGrade', grade);
 
-            // If logged in, also update registered user profile in local/database
-            const email = localStorage.getItem('studentEmail');
-            if (email) {
-                let users = [];
-                try { users = JSON.parse(localStorage.getItem('registeredUsers') || '[]'); } catch(e) { users = []; }
-                if (!Array.isArray(users)) users = [];
-                const uIdx = users.findIndex(u => (u.email || '').toLowerCase() === email.toLowerCase());
-                if (uIdx !== -1) {
-                    users[uIdx].dept = dept;
-                    users[uIdx].grade = grade;
-                    localStorage.setItem('registeredUsers', JSON.stringify(users));
-                }
-
-                // Sync with backend database (SQLite / Supabase)
-                const isBackendAvailable = window.location.protocol.startsWith('http');
-                if (isBackendAvailable && window.StudentHubAuth && window.StudentHubAuth.getAuthToken()) {
-                    const apiBase = window.location.protocol.startsWith('http') ? '' : 'https://127.0.0.1';
-                    window.StudentHubAuth.authFetch(`${apiBase}/api/update-profile`, {
-                        method: 'POST',
-                        body: JSON.stringify({ email: email, dept: dept, grade: grade })
-                    })
-                    .then(res => res.json())
-                    .then(resData => {
-                        if (!resData.success) {
-                            console.warn("Backend profile update failed:", resData.message);
-                        }
-                    })
-                    .catch(err => {
-                        console.warn("Error updating profile on backend:", err);
-                    });
-                }
-            }
-
             updateUserSession();
             if (isManual) {
                 alert("Department and Academic Year settings saved successfully!");
             }
         }
 
-        async function saveProfileDropdowns() {
-            await window.StudentHubAuth.saveProfileDropdownsShared();
+        function saveProfileDropdowns() {
+            window.StudentHubProfile.saveProfileDropdownsShared();
             filterCurriculum();
         }
 
         function handleDropdownChange() {
-            if (isAuthReady()) {
-                saveCurriculumSettings(false);
-            }
+            saveCurriculumSettings(false);
         }
 
         // Filter and display curriculum
@@ -2345,54 +2056,34 @@
         window.addEventListener('DOMContentLoaded', () => {
             updateUserSession();
 
-
-
-            // Do not show default values for guest/unspecified, but load saved details if logged in & verified
-            const loggedIn = isAuthReady();
+            const hasProfile = window.StudentHubProfile ? window.StudentHubProfile.hasProfile() : false;
             const savedDept = localStorage.getItem('studentDept');
             const savedGrade = localStorage.getItem('studentGrade');
             const deptSelect = document.getElementById('dept-select');
             const yearSelect = document.getElementById('year-select');
 
-            if (loggedIn && savedDept && savedDept !== 'unspecified' && savedGrade && savedGrade !== 'unspecified') {
-                let yearNum = "";
-                if (savedGrade === 'freshman') yearNum = "1";
-                else if (savedGrade === 'sophomore') yearNum = "2";
-                else if (savedGrade === 'junior') yearNum = "3";
-                else if (savedGrade === 'senior') yearNum = "4";
-
-                if (deptSelect) deptSelect.value = savedDept;
-                if (yearSelect) yearSelect.value = yearNum;
-            } else {
-                if (deptSelect) deptSelect.value = "";
-                if (yearSelect) yearSelect.value = "";
+            if (deptSelect && savedDept && savedDept !== 'unspecified') {
+                deptSelect.value = savedDept;
+            }
+            if (yearSelect && savedGrade && savedGrade !== 'unspecified') {
+                const yearMap = { freshman: '1', sophomore: '2', junior: '3', senior: '4' };
+                if (yearMap[savedGrade]) yearSelect.value = yearMap[savedGrade];
             }
 
             filterCurriculum();
             
-            // Handle URL Hash if present
+            // Handle URL Hash if present (open access for all sections)
             const currentHash = window.location.hash.replace('#', '');
             if (currentHash === 'auth') {
                 showView('auth');
             } else if (currentHash === 'dashboard') {
-                if (loggedIn) {
-                    showView('dashboard');
-                } else {
-                    showView('landing');
-                }
+                showView('dashboard');
             } else if (currentHash === 'notes') {
-                if (loggedIn) {
-                    showView('notes');
-                } else {
-                    alert("Access Denied: You must be registered and signed in to access Pravio Notes. Redirecting to Enrollment Terminal...");
-                    showView('auth');
-                }
+                showView('notes');
+            } else if (hasProfile) {
+                showView('dashboard');
             } else {
-                if (loggedIn) {
-                    showView('dashboard');
-                } else {
-                    showView('landing');
-                }
+                showView('landing');
             }
 
             // Client side search filter
@@ -2412,208 +2103,7 @@
                     });
                 });
             }
-
-            // Guard clicks on Structured Tracks, Curriculum Results, Search Results, and Syllabus Table for guests/unverified
-            const blockGuestClicks = (event) => {
-                const loggedIn = isAuthReady();
-                const anchor = event.target.closest('a');
-                if (!loggedIn && anchor) {
-                    event.preventDefault();
-                    alert("Access Denied: You must verify your email and sign in to view Structured Track materials. Redirecting to Enrollment Terminal...");
-                    showView('auth');
-                }
-            };
-
-            const trackGrid = document.querySelector('.track-grid');
-            if (trackGrid) {
-                trackGrid.addEventListener('click', blockGuestClicks);
-            }
-
-            const curriculumResult = document.getElementById('curriculum-result');
-            if (curriculumResult) {
-                curriculumResult.addEventListener('click', blockGuestClicks);
-            }
-
-            const homeSearchResults = document.getElementById('home-search-results');
-            if (homeSearchResults) {
-                homeSearchResults.addEventListener('click', blockGuestClicks);
-            }
-
-            const syllabusTable = document.getElementById('syllabus-table');
-            if (syllabusTable) {
-                syllabusTable.addEventListener('click', blockGuestClicks);
-            }
-
-            // Initialize Google Sign-In (real SDK if configured, else fallback)
-            initGoogleSignIn();
         });
-
-        // Google Sign-In (Real & Simulated Integration)
-        let googleClientId = '';
-        let googleSignInInitialized = false;
-        let realGoogleCredential = '';
-        let isRealGoogleReg = false;
-
-        async function initGoogleSignIn() {
-            try {
-                const apiBase = window.location.protocol.startsWith('http') ? '' : 'https://127.0.0.1';
-                const response = await fetch(`${apiBase}/api/config`);
-                const data = await response.json();
-                if (data.success && data.google_client_id) {
-                    googleClientId = data.google_client_id;
-                    
-                    if (googleClientId && googleClientId !== 'your-google-client-id.apps.googleusercontent.com') {
-                        const script = document.createElement('script');
-                        script.src = 'https://accounts.google.com/gsi/client';
-                        script.async = true;
-                        script.defer = true;
-                        script.onload = () => {
-                            if (typeof google !== 'undefined' && google.accounts && google.accounts.id) {
-                                google.accounts.id.initialize({
-                                    client_id: googleClientId,
-                                    callback: handleRealGoogleCredential
-                                });
-                                const btnContainers = document.querySelectorAll('.google-signin-official');
-                                btnContainers.forEach(container => {
-                                    container.style.display = 'block';
-                                    google.accounts.id.renderButton(
-                                        container,
-                                        { theme: "outline", size: "large", width: "100%", text: "continue_with" }
-                                    );
-                                });
-                                const simButtons = document.querySelectorAll('.btn-google-auth');
-                                simButtons.forEach(btn => {
-                                    btn.style.display = 'none';
-                                });
-                                googleSignInInitialized = true;
-                            }
-                        };
-                        document.head.appendChild(script);
-                    }
-                }
-            } catch (e) {
-                console.warn("Error initializing real Google Sign-In:", e);
-            }
-        }
-
-        async function handleRealGoogleCredential(response) {
-            return window.StudentHubAuth.handleRealGoogleCredential(response);
-        }
-
-        function promptGoogleRegistration() {
-            isRealGoogleReg = true;
-            
-            const nameInput = document.getElementById('google-custom-name');
-            const emailInput = document.getElementById('google-custom-email');
-            if (nameInput) {
-                nameInput.style.display = 'none';
-                const nameLabel = nameInput.previousElementSibling;
-                if (nameLabel && nameLabel.tagName === 'LABEL') nameLabel.style.display = 'none';
-            }
-            if (emailInput) {
-                emailInput.style.display = 'none';
-                const emailLabel = emailInput.previousElementSibling;
-                if (emailLabel && emailLabel.tagName === 'LABEL') emailLabel.style.display = 'none';
-            }
-            
-            const modalHeader = document.querySelector('#google-auth-modal .google-modal-header h3');
-            if (modalHeader) modalHeader.textContent = "Complete Google Registration";
-            
-            const modalSubHeader = document.querySelector('#google-auth-modal .google-modal-header p');
-            if (modalSubHeader) modalSubHeader.textContent = "Please select your department and academic year to finish enrolling";
-            
-            const modal = document.getElementById('google-auth-modal');
-            if (modal) modal.classList.add('active');
-        }
-
-        async function submitRealGoogleRegistration(dept, grade) {
-            return window.StudentHubAuth.submitRealGoogleRegistration(dept, grade);
-        }
-
-        function triggerGoogleAuth() {
-            const nameField = document.getElementById('google-custom-name');
-            const emailField = document.getElementById('google-custom-email');
-            const deptField = document.getElementById('google-custom-dept');
-            const gradeField = document.getElementById('google-custom-grade');
-            if (nameField) nameField.value = '';
-            if (emailField) emailField.value = '';
-            if (deptField) deptField.value = '';
-            if (gradeField) gradeField.value = '';
-            
-            const modal = document.getElementById('google-auth-modal');
-            if (modal) modal.classList.add('active');
-        }
-        
-        function closeGoogleAuthModal() {
-            const modal = document.getElementById('google-auth-modal');
-            if (modal) modal.classList.remove('active');
-            
-            setTimeout(() => {
-                isRealGoogleReg = false;
-                const nameInput = document.getElementById('google-custom-name');
-                const emailInput = document.getElementById('google-custom-email');
-                if (nameInput) {
-                    nameInput.style.display = 'block';
-                    const nameLabel = nameInput.previousElementSibling;
-                    if (nameLabel && nameLabel.tagName === 'LABEL') nameLabel.style.display = 'block';
-                }
-                if (emailInput) {
-                    emailInput.style.display = 'block';
-                    const emailLabel = emailInput.previousElementSibling;
-                    if (emailLabel && emailLabel.tagName === 'LABEL') emailLabel.style.display = 'block';
-                }
-                const modalHeader = document.querySelector('#google-auth-modal .google-modal-header h3');
-                if (modalHeader) modalHeader.textContent = "Sign in with Google";
-                
-                const modalSubHeader = document.querySelector('#google-auth-modal .google-modal-header p');
-                if (modalSubHeader) modalSubHeader.textContent = "to continue to Student Hub";
-            }, 300);
-        }
-        
-        async function selectGoogleAccount(name, email, dept, grade, credentialToken = '') {
-            return window.StudentHubAuth.selectGoogleAccount(name, email, dept, grade, credentialToken);
-        }
-        
-        function submitGoogleCustomAccount() {
-            const dept = document.getElementById('google-custom-dept').value;
-            const grade = document.getElementById('google-custom-grade').value;
-            
-            if (!dept || !grade) {
-                alert("Please select both Department and Academic Year.");
-                return;
-            }
-            
-            if (isRealGoogleReg) {
-                submitRealGoogleRegistration(dept, grade);
-                return;
-            }
-            
-            const name = (document.getElementById('google-custom-name').value || '').trim();
-            const email = (document.getElementById('google-custom-email').value || '').trim();
-            if (!name || !email) {
-                alert("Please fill in your Name and Email.");
-                return;
-            }
-            
-            const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
-            if (!emailRegex.test(email)) {
-                alert("Please enter a valid Google email address.");
-                return;
-            }
-            
-            // For simulated token flow:
-            const simulatedPayload = {
-                name: name,
-                email: email,
-                dept: dept,
-                grade: grade,
-                iss: "accounts.google.com",
-                aud: "your-google-client-id.apps.googleusercontent.com"
-            };
-            const simulatedToken = "simulated_token_" + btoa(unescape(encodeURIComponent(JSON.stringify(simulatedPayload))));
-            
-            selectGoogleAccount(name, email, dept, grade, simulatedToken);
-        }
 
         // ==========================================
         // INDEPENDENT STOPWATCH COMPONENT
@@ -2769,85 +2259,5 @@
     <script src="https://cdn.jsdelivr.net/gh/gitbrent/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
     <script src="js/main.js?v=2.4.4"></script>
 
-    <!-- Google Account Chooser Modal -->
-    <div id="google-auth-modal" class="google-modal-backdrop" onclick="closeGoogleAuthModal()">
-        <div class="google-modal-card" onclick="event.stopPropagation()">
-            <div class="google-modal-header">
-                <svg viewBox="0 0 24 24" width="24" height="24" class="google-logo-header">
-                    <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v3.92h6.69c-.29 1.5-1.14 2.78-2.4 3.62v3.02h3.87c2.27-2.08 3.58-5.15 3.58-8.49z"/>
-                    <path fill="#34A853" d="M12 24c3.24 0 5.97-1.08 7.96-2.91l-3.87-3.02c-1.08.72-2.45 1.16-4.09 1.16-3.15 0-5.81-2.13-6.76-5.01H1.27v3.13C3.26 20.21 7.37 24 12 24z"/>
-                    <path fill="#FBBC05" d="M5.24 14.22c-.24-.72-.38-1.5-.38-2.22s.14-1.5.38-2.22V6.65H1.27C.46 8.27 0 10.08 0 12s.46 3.73 1.27 5.35l3.97-3.13z"/>
-                    <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.96 1.19 15.24 0 12 0 7.37 0 3.26 3.79 1.27 7.78l3.97 3.13c.95-2.88 3.61-5.01 6.76-5.01z"/>
-                </svg>
-                <h3>Sign in with Google</h3>
-                <p>to continue to Student Hub</p>
-            </div>
-            
-            <div class="google-modal-body">
-                <div id="google-manual-input-section" style="margin-top: 10px;">
-                    <label for="google-custom-name" style="display:block; text-align:left; font-size:13px; font-weight:600; color:#3c4043; margin-bottom:6px;">Name</label>
-                    <input type="text" id="google-custom-name" placeholder="Enter your name" style="width:100%; padding:12px; margin-bottom:14px; border:1px solid #dadce0; border-radius:4px; box-sizing:border-box; font-size:14px; outline:none; transition:border-color 0.2s;" onfocus="this.style.borderColor='#1a73e8'" onblur="this.style.borderColor='#dadce0'">
-                    
-                    <label for="google-custom-email" style="display:block; text-align:left; font-size:13px; font-weight:600; color:#3c4043; margin-bottom:6px;">Email address</label>
-                    <input type="email" id="google-custom-email" placeholder="email@gmail.com" style="width:100%; padding:12px; margin-bottom:14px; border:1px solid #dadce0; border-radius:4px; box-sizing:border-box; font-size:14px; outline:none; transition:border-color 0.2s;" onfocus="this.style.borderColor='#1a73e8'" onblur="this.style.borderColor='#dadce0'">
-                    
-                    <label for="google-custom-dept" style="display:block; text-align:left; font-size:13px; font-weight:600; color:var(--text-body); margin-bottom:6px;">Department</label>
-                    <select id="google-custom-dept" style="width:100%; padding:12px; margin-bottom:14px; border:1px solid var(--border-color); border-radius:4px; box-sizing:border-box; font-size:14px; outline:none; background-color:var(--bg-container); color:var(--text-body); transition:border-color 0.2s;" onfocus="this.style.borderColor='var(--primary-color)'" onblur="this.style.borderColor='var(--border-color)'">
-                        <option value="" disabled selected>-- Choose your department --</option>
-                        <option value="cse">Computer Science & Engineering (CSE)</option>
-                        <option value="it">Information Technology (IT)</option>
-                        <option value="ece">Electronics & Communication Engineering (ECE)</option>
-                        <option value="eee">Electrical & Electronics Engineering (EEE)</option>
-                        <option value="me">Mechanical Engineering (ME)</option>
-                        <option value="ce">Civil Engineering (CE)</option>
-                        <option value="bca">Bachelor of Computer Applications (BCA)</option>
-                    </select>
-
-                    <label for="google-custom-grade" style="display:block; text-align:left; font-size:13px; font-weight:600; color:var(--text-body); margin-bottom:6px;">Academic Year</label>
-                    <select id="google-custom-grade" style="width:100%; padding:12px; margin-bottom:18px; border:1px solid var(--border-color); border-radius:4px; box-sizing:border-box; font-size:14px; outline:none; background-color:var(--bg-container); color:var(--text-body); transition:border-color 0.2s;" onfocus="this.style.borderColor='var(--primary-color)'" onblur="this.style.borderColor='var(--border-color)'">
-                        <option value="" disabled selected>-- Choose your year --</option>
-                        <option value="freshman">1st Year (Freshman)</option>
-                        <option value="sophomore">2nd Year (Sophomore)</option>
-                        <option value="junior">3rd Year (Junior)</option>
-                        <option value="senior">4th Year (Senior)</option>
-                    </select>
-                    
-                    <button type="button" class="btn btn-primary" onclick="submitGoogleCustomAccount()" style="width:100%; padding:12px; border:none; border-radius:4px; background:var(--btn-primary-bg); color:var(--btn-primary-text); font-weight:600; font-size:14px; cursor:pointer; transition:background 0.2s;">Sign in</button>
-                </div>
-            </div>
-            
-            <div class="google-modal-footer">
-                <p>To continue, google.com will share your name, email address, and profile picture with this site. See this site's <a href="privacy.html" target="_blank" style="color: #1a73e8; text-decoration: none; font-weight: 500;">privacy policy</a>.</p>
-            </div>
-        </div>
-    </div>
-
-    <!-- Custom Sign Out Confirmation Modal -->
-    <div id="signout-confirm-modal" class="google-modal-backdrop" onclick="closeSignOutModal()" style="display: none; z-index: 2000;">
-        <div class="google-modal-card" onclick="event.stopPropagation()" style="max-width: 440px;">
-            <div class="google-modal-header">
-                <h3>Confirm Sign Out</h3>
-                <p>Verify details before leaving your session</p>
-            </div>
-            
-            <div class="google-modal-body" style="text-align: left; padding: 20px; color: var(--text-body);">
-                <p style="color: #dc2626 !important; font-weight: 600 !important; margin-bottom: 15px !important;">Are you sure you want to sign out of your student profile? Any unsaved progress will be cleared.</p>
-                
-                <div id="signout-password-setup-section" style="display: none; margin-top: 15px; padding-top: 15px; border-top: 1px dashed var(--border-color);">
-                    <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px; line-height: 1.4;">
-                        🔑 <strong>Set Password:</strong> You signed in via Google. To log in with email/password directly in the future, set a password now:
-                    </p>
-                    <label for="signout-new-pwd" style="display:block; font-size:12px; font-weight:600; color:var(--text-body); margin-bottom:6px;">New Access Key (Password)</label>
-                    <input type="password" id="signout-new-pwd" placeholder="Enter password (min 8 chars)" style="width:100%; padding:10px; margin-bottom:10px; border:1px solid var(--border-color); border-radius:4px; box-sizing:border-box; font-size:14px; background-color: var(--input-bg); color: var(--input-text); outline:none;">
-                </div>
-            </div>
-            
-            <div class="google-modal-footer" style="display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid var(--border-color); padding: 15px 20px; background-color: var(--modal-header-bg);">
-                <button type="button" class="btn btn-secondary" onclick="closeSignOutModal()" style="padding: 8px 16px; margin: 0; font-size: 14px; cursor: pointer; border-radius: 4px;">Cancel</button>
-                <button type="button" id="signout-save-pwd-btn" class="btn" onclick="handleSignOutSavePassword()" style="display: none; padding: 8px 16px; margin: 0; font-size: 14px; cursor: pointer; border-radius: 4px; background-color: #2e7d32; border: none; color: white;">Save Password & Sign Out</button>
-                <button type="button" class="btn btn-primary" onclick="confirmSignOutDirectly()" id="signout-confirm-btn" style="padding: 8px 16px; margin: 0; font-size: 14px; cursor: pointer; border-radius: 4px; background-color: #ef4444; border: none; color: white;">Sign Out</button>
-            </div>
-        </div>
-    </div>
 </body>
 </html>

@@ -1,12 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <script>
-        if (localStorage.getItem('isLoggedIn') !== 'true' || localStorage.getItem('emailVerified') !== 'true' || localStorage.getItem('mfaPending') === 'true' || (localStorage.getItem('mfaEnabled') === 'true' && localStorage.getItem('authAal') !== 'aal2') || (window.location.protocol.startsWith('http') && !localStorage.getItem('authToken'))) {
-            alert("Access Denied: You must be enrolled and signed in to view Structured Track materials. Redirecting to Enrollment Terminal...");
-            window.location.href = "index.html#auth";
-        }
-    </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PostgreSQL Reference Sheet</title>

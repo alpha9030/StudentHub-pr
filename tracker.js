@@ -215,7 +215,7 @@
                 <hr>
                 <nav>
                     <a href="index.html">Home</a>
-                    <a href="account.html">Account</a>
+                    <a href="account.html">Profile</a>
                     <a href="reference.html">References</a>
                 </nav>
                 <hr>
@@ -414,50 +414,7 @@
         updateToggleIcons(activeTheme);
     }
 
-    function isProtectedStandalonePage() {
-        const path = window.location.pathname || '';
-        const fileName = (path.split('/').pop() || document.location.href.split('/').pop() || '').split('?')[0].split('#')[0].toLowerCase();
-        const validSubjects = ['c.html', 'cn.html', 'css.html', 'dbms.html', 'dsa.html', 'html.html', 'java.html', 'javascript.html', 'os.html', 'postgresql.html', 'python.html', 'reactjs.html', 'sql.html'];
-        return fileName === 'reference.html' || validSubjects.includes(fileName);
-    }
-
-    function enforceClientAccessGuard() {
-        if (!isProtectedStandalonePage()) return;
-        const loggedIn = localStorage.getItem('isLoggedIn') === 'true';
-        const emailVerified = localStorage.getItem('emailVerified') === 'true';
-        const mfaPending = localStorage.getItem('mfaPending') === 'true';
-        const mfaEnabled = localStorage.getItem('mfaEnabled') === 'true';
-        const aal = localStorage.getItem('authAal') || 'aal1';
-        const token = localStorage.getItem('authToken') || '';
-        const needsToken = window.location.protocol.startsWith('http');
-
-        if (!loggedIn || !emailVerified || mfaPending || (mfaEnabled && aal !== 'aal2') || (needsToken && !token)) {
-            alert("Access Denied: Verified sign-in (and 2FA if enabled) is required to view protected study materials.");
-            window.location.href = "index.html#auth";
-            return;
-        }
-
-        if (needsToken && token) {
-            fetch('/api/auth/session', {
-                headers: { 'Authorization': `Bearer ${token}` }
-            })
-            .then(res => res.json().then(data => ({ ok: res.ok, data })))
-            .then(({ ok, data }) => {
-                if (!ok || !data.success || !data.email_verified || data.aal2_required) {
-                    localStorage.removeItem('isLoggedIn');
-                    localStorage.removeItem('authToken');
-                    alert(data.aal2_required
-                        ? "Two-Factor Authentication (AAL2) is required to access protected materials."
-                        : "Your session is unverified or has expired. Please sign in again.");
-                    window.location.href = "index.html#auth";
-                }
-            })
-            .catch(() => {});
-        }
-    }
-
     function initPage() {
-        enforceClientAccessGuard();
         standardizeSubjectPage();
         injectViewModeStyles();
         injectThemeToggle();
@@ -474,54 +431,13 @@
         if (e.key === 'siteTheme' || e.key === 'siteFontSize' || e.key === 'siteViewMode') {
             applySettings();
         }
-        if (e.key === 'isLoggedIn' || e.key === null) {
-            const loggedIn = localStorage.getItem('isLoggedIn') === 'true';
-            const path = window.location.pathname || '';
-            const fileName = path.split('/').pop() || document.location.href.split('/').pop() || '';
-            const isReferencePage = fileName.toLowerCase().includes('reference.html');
-            
-            if (!loggedIn) {
-                if (isReferencePage) {
-                    alert("Your session has ended. Redirecting to Enrollment...");
-                    window.location.href = "index.html#auth";
-                } else {
-                    window.location.reload();
-                }
-            } else {
-                // If logged in on another tab, reload non-reference pages to update UI session view
-                if (!isReferencePage) {
-                    window.location.reload();
-                }
-            }
-        }
     });
 })();
 
 
-// Helper to sync progress checkpoint to Flask backend if online/served via HTTP
-function syncProgressToBackend(checkpointId, checked) {
-    const isBackendAvailable = window.location.protocol.startsWith('http');
-    const email = localStorage.getItem('studentEmail');
-    const token = localStorage.getItem('authToken') || '';
-    if (isBackendAvailable && email && checkpointId && token) {
-        const apiBase = window.location.protocol.startsWith('http') ? '' : 'https://127.0.0.1';
-        const reqOpts = {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}`
-            },
-            body: JSON.stringify({
-                email: email,
-                checkpoint_id: checkpointId,
-                checked: checked
-            })
-        };
-        const sender = (window.StudentHubAuth && typeof window.StudentHubAuth.authFetch === 'function')
-            ? window.StudentHubAuth.authFetch(`${apiBase}/api/progress`, reqOpts)
-            : fetch(`${apiBase}/api/progress`, reqOpts);
-        sender.catch(err => console.warn("Could not sync progress to backend:", err));
-    }
+// Progress is stored locally in the browser; no backend account or email sync needed.
+function syncProgressToBackend() {
+    // Intentionally a no-op for local-only public reference tracking.
 }
 
 // Pure canvas-based custom Confetti Particle Emitter

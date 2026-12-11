@@ -70,10 +70,9 @@
     let milestones = [];
 
     window.loadMilestones = function() {
-        const suffix = localStorage.getItem('studentEmail') ? '_' + localStorage.getItem('studentEmail').replace(/[^a-zA-Z0-9]/g, '') : '_guest';
         let stored = [];
         try {
-            stored = JSON.parse(localStorage.getItem('student_milestones' + suffix) || '[]');
+            stored = JSON.parse(localStorage.getItem('student_milestones_local') || '[]');
         } catch(e) {
             stored = [];
         }
@@ -92,8 +91,7 @@
     };
 
     function saveMilestones() {
-        const suffix = localStorage.getItem('studentEmail') ? '_' + localStorage.getItem('studentEmail').replace(/[^a-zA-Z0-9]/g, '') : '_guest';
-        localStorage.setItem('student_milestones' + suffix, JSON.stringify(milestones));
+        localStorage.setItem('student_milestones_local', JSON.stringify(milestones));
     }
 
     window.addPersonalMilestone = function() {
