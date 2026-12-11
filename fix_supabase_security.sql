@@ -9,7 +9,12 @@
 -- 4. Click the "Run" button to execute.
 -- ======================================================================
 
--- 1. Enable Row-Level Security (RLS) on all user-facing tables
+-- 1. Safely add Email Verification & 2FA metadata columns (non-destructive)
+ALTER TABLE IF EXISTS users ADD COLUMN IF NOT EXISTS email_verified BOOLEAN DEFAULT FALSE;
+ALTER TABLE IF EXISTS users ADD COLUMN IF NOT EXISTS auth_provider TEXT DEFAULT 'email';
+ALTER TABLE IF EXISTS users ADD COLUMN IF NOT EXISTS mfa_enabled BOOLEAN DEFAULT FALSE;
+
+-- 2. Enable Row-Level Security (RLS) on all user-facing tables
 -- Enabling RLS prevents anonymous external access via the public 'anon' key.
 ALTER TABLE IF EXISTS users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE IF EXISTS progress ENABLE ROW LEVEL SECURITY;

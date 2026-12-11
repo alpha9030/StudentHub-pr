@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verifying Email - Student Hub</title>
+    <link rel="stylesheet" href="style.css?v=1.0.3">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="app-container" style="max-width: 620px; margin: 60px auto; text-align: center;">
+        <header class="app-header global-navbar" style="margin-bottom: 30px;">
+            <div class="header-logo" onclick="window.location.href='index.html#landing'">
+                <span class="logo-icon">🎓</span>
+                <span class="logo-text">Student Hub</span>
+            </div>
+        </header>
+
+        <div id="verify-status-card" style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 16px; padding: 40px 28px;">
+            <div id="verify-spinner" style="font-size: 42px; color: var(--primary-color); margin-bottom: 16px;">
+                <i class="fas fa-circle-notch fa-spin"></i>
+            </div>
+            <h2 style="margin: 0 0 10px 0;">Verifying Your Email...</h2>
+            <p id="verify-message" style="color: var(--text-muted); margin: 0;">Please wait while we confirm your academic email address.</p>
+        </div>
+    </div>
+
+    <script src="tracker.js?v=1.0.3"></script>
+    <script>
+        (async function handleEmailVerificationCallback() {
+            const searchParams = new URLSearchParams(window.location.search);
+            const rawHash = window.location.hash.startsWith('#') ? window.location.hash.slice(1) : window.location.hash;
+            const hashParams = new URLSearchParams(rawHash);
+
+            const errorParam = searchParams.get('error') || hashParams.get('error');
+            const errorDesc = searchParams.get('error_description') || hashParams.get('error_description') || searchParams.get('error_code') || hashParams.get('error_code');
+
+            if (errorParam || errorDesc) {
+                const msg = errorDesc || 'Verification link is invalid or has expired.';
+                window.location.replace(`verify-error.html?error=${encodeURIComponent(msg)}`);
+                return;
+            }
+
+            const accessToken = hashParams.get('access_token') || searchParams.get('access_token') || '';
+            const tokenHash = searchParams.get('token_hash') || hashParams.get('token_hash') || '';
+            const token = searchParams.get('token') || '';
+            const type = searchParams.get('type') || hashParams.get('type') || 'signup';
+
+            if (!accessToken && !tokenHash && !token) {
+                window.location.replace(`verify-error.html?error=${encodeURIComponent('No verification token was found in the URL.')}`);
+                return;
+            }
+
+            try {
+                const apiBase = window.location.protocol.startsWith('http') ? '' : 'https://127.0.0.1';
+                const res = await fetch(`${apiBase}/api/verify-email`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        access_token: accessToken,
+                        token_hash: tokenHash,
+                        token: token,
+                        type: type
+                    })
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    const emailParam = data.email ? `?email=${encodeURIComponent(data.email)}` : '';
+                    window.location.replace(`verify-success.html${emailParam}`);
+                } else {
+                    const msg = data.message || 'Verification failed or the link has expired.';
+                    const emailPart = data.email ? `&email=${encodeURIComponent(data.email)}` : '';
+                    window.location.replace(`verify-error.html?error=${encodeURIComponent(msg)}${emailPart}`);
+                }
+            } catch (err) {
+                window.location.replace(`verify-error.html?error=${encodeURIComponent('Unable to connect to the verification server. Please try again.')}`);
+            }
+        })();
+    </script>
+</body>
+</html>

@@ -2,5 +2,12 @@
   "SMTP_USER": "YOUR_GMAIL_ADDRESS@gmail.com",
   "SMTP_PASSWORD": "YOUR_16_CHARACTER_GMAIL_APP_PASSWORD",
   "SMTP_SERVER": "smtp.gmail.com",
-  "SMTP_PORT": "587"
+  "SMTP_PORT": "587",
+  "LIVE_URL": "https://your-deployment-url.example.com",
+  "ADMIN_KEY": "CHANGE_ME_ADMIN_KEY",
+  "GOOGLE_CLIENT_ID": "your-google-client-id.apps.googleusercontent.com",
+  "SUPABASE_URL": "https://your-project-id.supabase.co",
+  "SUPABASE_ANON_KEY": "your-supabase-anon-public-key",
+  "SUPABASE_KEY": "your-supabase-service-role-secret-key",
+  "AUTH_SECRET": "change-this-to-a-random-32-byte-secret"
 }

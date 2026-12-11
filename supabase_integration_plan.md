@@ -37,7 +37,7 @@ Once your project is ready:
 3. Copy the following SQL statements, paste them into the editor, and click **Run**:
 
 ```sql
--- 1. Create USERS table (with login tracking columns)
+-- 1. Create USERS table (with login tracking, verification, and 2FA metadata columns)
 CREATE TABLE users (
     email TEXT PRIMARY KEY,
     username TEXT NOT NULL,
@@ -47,7 +47,10 @@ CREATE TABLE users (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('utc'::text, NOW()),
     last_login_at TIMESTAMP WITH TIME ZONE,
     login_count INT DEFAULT 0,
-    status TEXT DEFAULT 'active'
+    status TEXT DEFAULT 'active',
+    email_verified BOOLEAN DEFAULT FALSE,
+    auth_provider TEXT DEFAULT 'email',
+    mfa_enabled BOOLEAN DEFAULT FALSE
 );
 
 -- 2. Create PROGRESS table
@@ -97,7 +100,21 @@ Open [config.json](file:///C:/Users/alasa/OneDrive/ドキュメント/IMP/projec
   "SMTP_SERVER": "smtp.gmail.com",
   "SMTP_PORT": "587",
   "SUPABASE_URL": "https://your-project-id.supabase.co",
+  "SUPABASE_ANON_KEY": "your-supabase-anon-public-key",
   "SUPABASE_KEY": "your-secret-service_role-api-key"
 }
 ```
-If these two keys are present, Flask will automatically use Supabase; otherwise, it will fall back to local SQLite.
+If these keys are present, Flask will automatically use Supabase Auth (for email confirmation & TOTP 2FA) and Supabase PostgreSQL; otherwise, it will fall back to local SQLite.
+
+---
+
+## Step 5: Enable Email Confirmation & TOTP MFA in Supabase Dashboard
+
+1. **Email Confirmation**:
+   - Go to **Authentication -> Providers -> Email** and enable **Confirm email**.
+   - Go to **Authentication -> URL Configuration**:
+     - Set **Site URL** to your deployed/local app URL (e.g., `https://studenthub-pr.onrender.com` or `https://127.0.0.1`).
+     - Add `/verify-email.html` and `/verify-email` to **Redirect URLs** (e.g., `https://studenthub-pr.onrender.com/verify-email.html`).
+2. **TOTP Two-Factor Authentication (2FA)**:
+   - Go to **Authentication -> Multi-Factor (MFA)** (or **Sign In / Security**) and ensure **TOTP (App Authenticator)** is enabled.
+   - Users can then enroll Google Authenticator or Microsoft Authenticator from **Account -> Security Settings**.

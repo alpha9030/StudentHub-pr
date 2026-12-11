@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Email Verified - Student Hub</title>
+    <link rel="stylesheet" href="style.css?v=1.0.3">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="app-container" style="max-width: 620px; margin: 60px auto; text-align: center;">
+        <header class="app-header global-navbar" style="margin-bottom: 30px;">
+            <div class="header-logo" onclick="window.location.href='index.html#landing'">
+                <span class="logo-icon">🎓</span>
+                <span class="logo-text">Student Hub</span>
+            </div>
+            <nav class="main-nav">
+                <a href="index.html#landing">Home</a>
+                <a href="index.html#auth" class="active">Account</a>
+            </nav>
+        </header>
+
+        <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 16px; padding: 40px 28px; box-shadow: 0 10px 25px rgba(0,0,0,0.05);">
+            <div style="width: 72px; height: 72px; border-radius: 50%; background: rgba(16, 185, 129, 0.14); color: #10b981; display: inline-flex; align-items: center; justify-content: center; font-size: 34px; margin-bottom: 18px;">
+                <i class="fas fa-check-circle"></i>
+            </div>
+            <h2 style="margin: 0 0 10px 0; border: none; color: var(--text-body);">Email Verified Successfully!</h2>
+            <p id="verified-email-note" style="color: var(--text-muted); font-size: 15px; line-height: 1.6; margin-bottom: 24px;">
+                Your academic email address has been confirmed. You can now sign in and access your Student Hub dashboard, syllabus trackers, reference materials, and 2FA security settings.
+            </p>
+            <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+                <a href="index.html#auth" class="btn btn-primary" style="padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: 600;">Sign In to Workspace</a>
+                <a href="account.html" class="btn btn-secondary" style="padding: 12px 20px; text-decoration: none; border-radius: 8px; font-weight: 600;">Go to Account Page</a>
+            </div>
+        </div>
+
+        <footer class="app-footer" style="margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--border-color); text-align: center; color: var(--text-muted); font-size: 13px;">
+            <p>&copy; 2026 Student Hub. All Rights Reserved.</p>
+        </footer>
+    </div>
+
+    <script src="tracker.js?v=1.0.3"></script>
+    <script>
+        (function () {
+            const params = new URLSearchParams(window.location.search);
+            const email = params.get('email');
+            if (email) {
+                const note = document.getElementById('verified-email-note');
+                if (note) {
+                    note.innerHTML = `Your email address <strong>${email.replace(/[<>&"']/g, '')}</strong> has been verified. You can now sign in to access your Student Hub workspace and enable Two-Factor Authentication.`;
+                }
+            }
+        })();
+    </script>
+</body>
+</html>
