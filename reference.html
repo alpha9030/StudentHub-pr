@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Student Reference Materials - Directory</title>
-    <link rel="stylesheet" href="style.css?v=1.0.3">
+    <link rel="stylesheet" href="style.css?v=1.0.5">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         /* Smooth scrolling for sidebar navigation clicks */
@@ -18,7 +18,11 @@
             box-shadow: 0 4px 12px rgba(99, 102, 241, 0.15);
         }
         .company-btn {
+            color: var(--text-body);
             transition: all 0.2s ease-in-out !important;
+        }
+        .company-btn .company-name {
+            color: var(--company-name-color, #3b82f6);
         }
         .interview-q-item {
             background: var(--bg-container);
@@ -12838,7 +12842,7 @@
                     <button class="company-btn" data-idx="${idx}" style="display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 14px; border: 1px solid var(--border-color); background: var(--bg-container); border-radius: 8px; cursor: pointer; text-align: left; transition: all 0.2s; font-family: inherit;">
                         <span class="company-logo" style="font-size: 24px;">${c.logo}</span>
                         <div style="flex-grow: 1;">
-                            <strong class="company-name" style="color: var(--text-title); font-size: 14px; display: block;">${c.name}</strong>
+                            <strong class="company-name" style="color: var(--company-name-color, #3b82f6); font-size: 14px; display: block;">${c.name}</strong>
                             <span style="font-size: 11px; color: var(--primary-color); font-weight: 500;">Click to view hiring info</span>
                         </div>
                     </button>
