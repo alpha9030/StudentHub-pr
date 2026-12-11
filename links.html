@@ -56,8 +56,8 @@
         <section class="links-hero">
             <div class="links-hero-text">
                 <span class="links-hero-pill"><i class="fas fa-compass"></i> Curated Resource Directory</span>
-                <h1>🔗 Learning Platforms, Practice & Developer Links</h1>
-                <p>Explore official vendor training portals, interactive learning platforms, competitive coding arenas, roadmaps, and career tools — all organized in one place.</p>
+                <h1>🔗 Learning Platforms, AI Tools & Student Links</h1>
+                <p>Explore official vendor training portals, interactive learning platforms, AI study &amp; coding tools, academic research essentials, competitive coding arenas, roadmaps, and career portals — all organized in one place.</p>
             </div>
             <div class="links-hero-stats">
                 <div class="links-stat-box">
@@ -84,7 +84,7 @@
                         id="links-search-input"
                         type="search"
                         class="links-search-input"
-                        placeholder="Search platforms, skills, certifications, or descriptions..."
+                        placeholder="Search platforms, AI tools, study resources, skills, or descriptions..."
                         aria-label="Search learning platforms and links"
                     />
                     <button id="links-clear-search" class="links-clear-btn" type="button" title="Clear search" aria-label="Clear search" style="display: none;">
@@ -600,6 +600,438 @@
                             icon: '🤓',
                             badge: 'CS Articles & Tutorials',
                             description: 'Extensive computer science reference library covering DSA, Operating Systems, DBMS, Computer Networks, and system design.'
+                        },
+                        {
+                            id: 'visualgo',
+                            name: 'VisuAlgo',
+                            url: 'https://visualgo.net/',
+                            icon: '📊',
+                            badge: 'Algorithm Visualizer',
+                            description: 'Interactive step-by-step animations for visualizing data structures, sorting, graphs, and dynamic programming algorithms.'
+                        },
+                        {
+                            id: 'cs50',
+                            name: 'Harvard CS50',
+                            url: 'https://cs50.harvard.edu/',
+                            icon: '🎓',
+                            badge: 'CS Foundations',
+                            description: 'Harvard University’s renowned free computer science curriculum covering C, Python, SQL, web development, and AI.'
+                        },
+                        {
+                            id: 'odin-project',
+                            name: 'The Odin Project',
+                            url: 'https://www.theodinproject.com/',
+                            icon: '⚔️',
+                            badge: 'Full-Stack Curriculum',
+                            description: 'Free, open-source full-stack web development path built around Git workflows, Linux setup, and real-world projects.'
+                        }
+                    ]
+                },
+                {
+                    id: 'ai-tools',
+                    title: 'AI Tools for Students & Productivity',
+                    icon: '🤖',
+                    description: 'Modern AI assistants, study notebooks, coding copilots, ML sandboxes, and academic writing helpers for students.',
+                    items: [
+                        {
+                            id: 'chatgpt',
+                            name: 'ChatGPT',
+                            url: 'https://chatgpt.com/',
+                            icon: '💬',
+                            badge: 'AI Study & Coding Assistant',
+                            description: 'Versatile conversational AI for explaining tough concepts, brainstorming project ideas, debugging code, and quiz prep.'
+                        },
+                        {
+                            id: 'claude',
+                            name: 'Claude',
+                            url: 'https://claude.ai/',
+                            icon: '🧠',
+                            badge: 'AI Reasoning & Writing',
+                            description: 'Anthropic’s AI assistant known for deep code analysis, clear technical writing, and working with long study documents.'
+                        },
+                        {
+                            id: 'google-gemini',
+                            name: 'Google Gemini',
+                            url: 'https://gemini.google.com/',
+                            icon: '✨',
+                            badge: 'Multimodal AI Assistant',
+                            description: 'Google’s multimodal AI for research, coding assistance, image/PDF understanding, and Workspace integration.'
+                        },
+                        {
+                            id: 'perplexity',
+                            name: 'Perplexity AI',
+                            url: 'https://www.perplexity.ai/',
+                            icon: '🔎',
+                            badge: 'AI Research & Citations',
+                            description: 'AI-powered answer engine that searches the live web and academic sources with inline citations for fast verification.'
+                        },
+                        {
+                            id: 'notebooklm',
+                            name: 'NotebookLM',
+                            url: 'https://notebooklm.google.com/',
+                            icon: '📓',
+                            badge: 'AI Study Notebook',
+                            description: 'Google’s AI research notebook that turns lecture slides, PDFs, and notes into study guides, FAQs, and audio overviews.'
+                        },
+                        {
+                            id: 'github-copilot',
+                            name: 'GitHub Copilot',
+                            url: 'https://github.com/features/copilot',
+                            icon: '🛫',
+                            badge: 'AI Coding • Free for Students',
+                            description: 'AI pair programmer providing code completions, unit test generation, and IDE chat — free via GitHub Education.'
+                        },
+                        {
+                            id: 'cursor',
+                            name: 'Cursor',
+                            url: 'https://www.cursor.com/',
+                            icon: '⚡',
+                            badge: 'AI Code Editor',
+                            description: 'AI-native IDE built for navigating large repositories, refactoring multi-file projects, and accelerating student builds.'
+                        },
+                        {
+                            id: 'hugging-face',
+                            name: 'Hugging Face',
+                            url: 'https://huggingface.co/',
+                            icon: '🤗',
+                            badge: 'Open-Source AI Hub',
+                            description: 'Leading open-source platform for exploring pre-trained ML models, datasets, Transformers docs, and interactive Spaces.'
+                        },
+                        {
+                            id: 'google-colab',
+                            name: 'Google Colab',
+                            url: 'https://colab.research.google.com/',
+                            icon: '🧪',
+                            badge: 'Free Cloud GPUs & Notebooks',
+                            description: 'Zero-setup cloud Jupyter notebooks with free GPU/TPU access for Python, PyTorch, TensorFlow, and data projects.'
+                        },
+                        {
+                            id: 'gamma',
+                            name: 'Gamma',
+                            url: 'https://gamma.app/',
+                            icon: '🎞️',
+                            badge: 'AI Presentations',
+                            description: 'AI presentation builder that converts rough project outlines or study notes into clean slide decks and web docs.'
+                        },
+                        {
+                            id: 'grammarly',
+                            name: 'Grammarly',
+                            url: 'https://www.grammarly.com/',
+                            icon: '✍️',
+                            badge: 'AI Writing Assistant',
+                            description: 'AI grammar, clarity, and tone checker for polishing academic essays, lab reports, SOPs, and internship emails.'
+                        },
+                        {
+                            id: 'quillbot',
+                            name: 'QuillBot',
+                            url: 'https://quillbot.com/',
+                            icon: '🪶',
+                            badge: 'Paraphrasing & Citations',
+                            description: 'AI writing suite featuring summarizer, grammar check, and citation generator tools for academic coursework.'
+                        },
+                        {
+                            id: 'chatdoc',
+                            name: 'ChatDOC',
+                            url: 'https://chatdoc.com/',
+                            icon: '📄',
+                            badge: 'AI PDF Assistant',
+                            description: 'AI document reader that lets you chat with textbooks, lecture PDFs, and research papers with cited page references.'
+                        },
+                        {
+                            id: 'consensus',
+                            name: 'Consensus',
+                            url: 'https://consensus.app/',
+                            icon: '🔬',
+                            badge: 'AI Academic Search',
+                            description: 'AI research search engine that scans peer-reviewed papers and summarizes scientific consensus with direct citations.'
+                        },
+                        {
+                            id: 'elicit',
+                            name: 'Elicit',
+                            url: 'https://elicit.com/',
+                            icon: '📑',
+                            badge: 'AI Literature Review',
+                            description: 'AI research assistant that automates literature reviews, extracts study methodologies, and compares academic findings.'
+                        },
+                        {
+                            id: 'semantic-scholar',
+                            name: 'Semantic Scholar',
+                            url: 'https://www.semanticscholar.org/',
+                            icon: '🏛️',
+                            badge: 'AI Paper Discovery',
+                            description: 'Free AI-powered scientific literature search from AI2 offering TL;DR paper summaries and citation graphs.'
+                        },
+                        {
+                            id: 'connected-papers',
+                            name: 'Connected Papers',
+                            url: 'https://www.connectedpapers.com/',
+                            icon: '🕸️',
+                            badge: 'Visual Citation Graph',
+                            description: 'Visual AI graph builder for exploring prior and derivative research papers around any academic topic.'
+                        },
+                        {
+                            id: 'scispace',
+                            name: 'SciSpace',
+                            url: 'https://typeset.io/',
+                            icon: '🧬',
+                            badge: 'AI Research Paper Reader',
+                            description: 'Interactive AI copilot for reading dense research PDFs, decoding math equations, and explaining technical tables.'
+                        },
+                        {
+                            id: 'google-ai-studio',
+                            name: 'Google AI Studio',
+                            url: 'https://aistudio.google.com/',
+                            icon: '🧰',
+                            badge: 'AI Prototyping & API',
+                            description: 'Free developer sandbox for prototyping with Gemini models, testing multimodal prompts, and exporting API starter code.'
+                        },
+                        {
+                            id: 'v0-vercel',
+                            name: 'v0 by Vercel',
+                            url: 'https://v0.dev/',
+                            icon: '🎨',
+                            badge: 'AI UI Code Generator',
+                            description: 'Generative UI assistant that builds clean React and Tailwind CSS components from natural-language prompts.'
+                        },
+                        {
+                            id: 'bolt-new',
+                            name: 'Bolt.new',
+                            url: 'https://bolt.new/',
+                            icon: '⚙️',
+                            badge: 'AI Full-Stack Sandbox',
+                            description: 'Browser-based AI app builder to prompt, edit, preview, and deploy full-stack web projects with zero local setup.'
+                        },
+                        {
+                            id: 'windsurf',
+                            name: 'Windsurf',
+                            url: 'https://windsurf.com/',
+                            icon: '🌊',
+                            badge: 'Agentic AI Code Editor',
+                            description: 'AI-powered coding IDE featuring fast autocomplete, multi-file editing, and codebase-aware engineering chat.'
+                        },
+                        {
+                            id: 'ollama',
+                            name: 'Ollama',
+                            url: 'https://ollama.com/',
+                            icon: '🦙',
+                            badge: 'Local Open-Source LLMs',
+                            description: 'Run open-weight AI models like Llama, Gemma, and Qwen locally on your own computer with full privacy and zero cost.'
+                        },
+                        {
+                            id: 'groq-cloud',
+                            name: 'GroqCloud',
+                            url: 'https://console.groq.com/',
+                            icon: '⚡',
+                            badge: 'Ultra-Fast LLM API',
+                            description: 'Free-tier AI inference platform for building ultra-low-latency hackathon demos and student chatbots with open models.'
+                        },
+                        {
+                            id: 'julius-ai',
+                            name: 'Julius AI',
+                            url: 'https://julius.ai/',
+                            icon: '📊',
+                            badge: 'AI Data & Stats Analyst',
+                            description: 'AI data assistant that analyzes CSVs and spreadsheets, generates charts, and runs statistical computations in plain English.'
+                        },
+                        {
+                            id: 'photomath',
+                            name: 'Photomath',
+                            url: 'https://photomath.com/',
+                            icon: '➗',
+                            badge: 'AI Step-by-Step Math',
+                            description: 'AI math solver that breaks down algebra, calculus, and trigonometry problems into clear, step-by-step explanations.'
+                        },
+                        {
+                            id: 'napkin-ai',
+                            name: 'Napkin AI',
+                            url: 'https://www.napkin.ai/',
+                            icon: '📐',
+                            badge: 'AI Text-to-Diagrams',
+                            description: 'Converts study notes, essays, and project concepts into editable flowcharts, infographics, and presentation visuals.'
+                        },
+                        {
+                            id: 'whimsical',
+                            name: 'Whimsical',
+                            url: 'https://whimsical.com/',
+                            icon: '🗺️',
+                            badge: 'AI Mind Maps & Flows',
+                            description: 'Visual workspace with AI mind-mapping, system flowcharts, and wireframes for brainstorming student projects.'
+                        },
+                        {
+                            id: 'otter-ai',
+                            name: 'Otter.ai',
+                            url: 'https://otter.ai/',
+                            icon: '🎙️',
+                            badge: 'AI Lecture Transcription',
+                            description: 'Live speech-to-text transcription and AI summary assistant for capturing university lectures and group project meetings.'
+                        },
+                        {
+                            id: 'elevenlabs',
+                            name: 'ElevenLabs',
+                            url: 'https://elevenlabs.io/',
+                            icon: '🔊',
+                            badge: 'AI Voice & Audio Study',
+                            description: 'Realistic AI text-to-speech platform for listening to study notes aloud or adding clear voiceovers to project demos.'
+                        },
+                        {
+                            id: 'adobe-firefly',
+                            name: 'Adobe Firefly',
+                            url: 'https://www.adobe.com/products/firefly.html',
+                            icon: '🖌️',
+                            badge: 'AI Image & Design Studio',
+                            description: 'Generative AI creative suite for producing custom illustrations, textures, and graphics for posters and slide decks.'
+                        },
+                        {
+                            id: 'deepl',
+                            name: 'DeepL',
+                            url: 'https://www.deepl.com/',
+                            icon: '🌍',
+                            badge: 'AI Translation & Writing',
+                            description: 'High-accuracy AI translator and phrasing assistant for reading international papers and polishing academic writing.'
+                        },
+                        {
+                            id: 'interview-warmup',
+                            name: 'Google Interview Warmup',
+                            url: 'https://grow.google/certificates/interview-warmup/',
+                            icon: '🎤',
+                            badge: 'AI Mock Interviews',
+                            description: 'Free Google AI practice tool that asks technical and behavioral interview questions and highlights key talking points.'
+                        }
+                    ]
+                },
+                {
+                    id: 'academic-study',
+                    title: 'Academic Research, Math & Student Essentials',
+                    icon: '🔬',
+                    description: 'Research paper engines, STEM calculators, spaced-repetition flashcards, diagramming tools, and academic portals.',
+                    items: [
+                        {
+                            id: 'google-scholar',
+                            name: 'Google Scholar',
+                            url: 'https://scholar.google.com/',
+                            icon: '🎓',
+                            badge: 'Academic Search',
+                            description: 'Broad search engine for peer-reviewed scholarly articles, theses, conference proceedings, and citation metrics.'
+                        },
+                        {
+                            id: 'arxiv',
+                            name: 'arXiv',
+                            url: 'https://arxiv.org/',
+                            icon: '📑',
+                            badge: 'CS & AI Preprints',
+                            description: 'Open-access archive hosting cutting-edge research papers in computer science, AI, mathematics, and physics.'
+                        },
+                        {
+                            id: 'nptel',
+                            name: 'NPTEL',
+                            url: 'https://nptel.ac.in/',
+                            icon: '🏛️',
+                            badge: 'IIT/IISc Free Courses',
+                            description: 'Free engineering, CS, and science lecture series taught by IIT and IISc professors with optional exam certification.'
+                        },
+                        {
+                            id: 'swayam',
+                            name: 'SWAYAM',
+                            url: 'https://swayam.gov.in/',
+                            icon: '📚',
+                            badge: 'Accredited MOOCs',
+                            description: 'National online education portal providing free university-level courses across engineering, management, and sciences.'
+                        },
+                        {
+                            id: 'khan-academy',
+                            name: 'Khan Academy',
+                            url: 'https://www.khanacademy.org/',
+                            icon: '🌱',
+                            badge: 'Math & Science Basics',
+                            description: '100% free interactive lessons and exercises in calculus, linear algebra, probability, statistics, and computing.'
+                        },
+                        {
+                            id: 'wolfram-alpha',
+                            name: 'Wolfram Alpha',
+                            url: 'https://www.wolframalpha.com/',
+                            icon: '🧮',
+                            badge: 'Computational Engine',
+                            description: 'Step-by-step solver and plotter for calculus, differential equations, matrices, discrete math, and physics.'
+                        },
+                        {
+                            id: 'desmos',
+                            name: 'Desmos Graphing Calculator',
+                            url: 'https://www.desmos.com/calculator',
+                            icon: '📈',
+                            badge: 'Interactive Graphing',
+                            description: 'Fast, browser-based graphing calculator for visualizing equations, derivatives, sliders, and geometry.'
+                        },
+                        {
+                            id: 'geogebra',
+                            name: 'GeoGebra',
+                            url: 'https://www.geogebra.org/',
+                            icon: '📐',
+                            badge: '3D Math & Geometry',
+                            description: 'Interactive mathematics suite for 2D/3D graphing, geometry constructions, and probability visualizations.'
+                        },
+                        {
+                            id: 'zotero',
+                            name: 'Zotero',
+                            url: 'https://www.zotero.org/',
+                            icon: '🗂️',
+                            badge: 'Citation Manager',
+                            description: 'Free, open-source research assistant to collect PDFs, organize bibliographies, and generate APA/IEEE/BibTeX citations.'
+                        },
+                        {
+                            id: 'ankiweb',
+                            name: 'AnkiWeb',
+                            url: 'https://ankiweb.net/',
+                            icon: '🃏',
+                            badge: 'Spaced Repetition',
+                            description: 'Intelligent flashcard system using active recall and spaced repetition for mastering formulas, syntax, and exam prep.'
+                        },
+                        {
+                            id: 'notion-edu',
+                            name: 'Notion for Education',
+                            url: 'https://www.notion.so/product/notion-for-education',
+                            icon: '🗒️',
+                            badge: 'Free Student Workspace',
+                            description: 'All-in-one workspace for class notes, semester planners, project wikis, and databases — Plus plan free for students.'
+                        },
+                        {
+                            id: 'overleaf',
+                            name: 'Overleaf',
+                            url: 'https://www.overleaf.com/',
+                            icon: '📜',
+                            badge: 'Cloud LaTeX Editor',
+                            description: 'Collaborative online LaTeX editor with ready-made templates for IEEE papers, theses, lab reports, and resumes.'
+                        },
+                        {
+                            id: 'excalidraw',
+                            name: 'Excalidraw',
+                            url: 'https://excalidraw.com/',
+                            icon: '✏️',
+                            badge: 'System Design Whiteboard',
+                            description: 'Fast, hand-drawn style virtual whiteboard ideal for sketching architecture diagrams, flowcharts, and study concepts.'
+                        },
+                        {
+                            id: 'draw-io',
+                            name: 'draw.io (diagrams.net)',
+                            url: 'https://app.diagrams.net/',
+                            icon: '🔀',
+                            badge: 'UML & ER Diagrams',
+                            description: 'Free browser-based diagramming software for UML class diagrams, ER schemas, network maps, and project flowcharts.'
+                        },
+                        {
+                            id: 'figma-edu',
+                            name: 'Figma for Education',
+                            url: 'https://www.figma.com/education/',
+                            icon: '🎨',
+                            badge: 'UI/UX • Free for Students',
+                            description: 'Collaborative interface design and wireframing platform with free Professional features for verified students.'
+                        },
+                        {
+                            id: 'canva',
+                            name: 'Canva',
+                            url: 'https://www.canva.com/',
+                            icon: '🖼️',
+                            badge: 'Visual Presentations',
+                            description: 'Drag-and-drop design platform for creating clean seminar slides, project posters, infographics, and portfolios.'
                         }
                     ]
                 },
@@ -607,7 +1039,7 @@
                     id: 'dev-community',
                     title: 'Developer Collaboration, Communities & Student Perks',
                     icon: '🤝',
-                    description: 'Code hosting, open-source collaboration, programming Q&A forums, and free pro tools for students.',
+                    description: 'Code hosting, cloud IDEs, free deployment platforms, Q&A forums, and pro student developer perks.',
                     items: [
                         {
                             id: 'github',
@@ -640,14 +1072,46 @@
                             icon: '👩‍💻',
                             badge: 'Tech Articles',
                             description: 'Open software engineering community for reading practical tutorials, career reflections, and sharing technical blog posts.'
+                        },
+                        {
+                            id: 'replit',
+                            name: 'Replit',
+                            url: 'https://replit.com/',
+                            icon: '💻',
+                            badge: 'Cloud IDE',
+                            description: 'Zero-setup browser IDE supporting 50+ languages for instant coding, live collaboration, and hosting class projects.'
+                        },
+                        {
+                            id: 'codepen',
+                            name: 'CodePen',
+                            url: 'https://codepen.io/',
+                            icon: '✒️',
+                            badge: 'Frontend Playground',
+                            description: 'Interactive social code editor for testing, debugging, and showcasing HTML, CSS, and JavaScript components.'
+                        },
+                        {
+                            id: 'vercel',
+                            name: 'Vercel',
+                            url: 'https://vercel.com/',
+                            icon: '▲',
+                            badge: 'Free App Hosting',
+                            description: 'Cloud deployment platform for publishing React, Next.js, and static student portfolios with instant Git previews.'
+                        },
+                        {
+                            id: 'netlify',
+                            name: 'Netlify',
+                            url: 'https://www.netlify.com/',
+                            icon: '🌐',
+                            badge: 'Static & Serverless Hosting',
+                            description: 'Modern web hosting platform with continuous Git deployment, serverless functions, and free HTTPS for student sites.'
                         }
                     ]
                 },
                 {
                     id: 'career-study-tools',
-                    title: 'Career, Resume & Study Productivity Tools',
+                    title: 'Career, Internships & Study Productivity Tools',
                     icon: '💼',
-                    description: 'ATS-friendly resume builders, job application trackers, AI document readers, and audio study portals.',
+                    description: 'ATS-friendly resume builders, internship portals, hackathon platforms, job trackers, and audio study resources.',
                     items: [
                         {
                             id: 'reactive-resume',
@@ -666,12 +1130,36 @@
                             description: 'Career workspace combining a job application tracker with AI-assisted resume keyword matching and bullet tailoring.'
                         },
                         {
-                            id: 'chatdoc',
-                            name: 'ChatDOC',
-                            url: 'https://chatdoc.com/',
-                            icon: '📄',
-                            badge: 'AI PDF Assistant',
-                            description: 'AI document reader that lets you chat with textbooks, lecture PDFs, and research papers with cited page references.'
+                            id: 'internshala',
+                            name: 'Internshala',
+                            url: 'https://internshala.com/',
+                            icon: '🎓',
+                            badge: 'Student Internships',
+                            description: 'Popular internship and fresher job portal connecting students with paid tech, data, design, and remote roles.'
+                        },
+                        {
+                            id: 'wellfound',
+                            name: 'Wellfound',
+                            url: 'https://wellfound.com/',
+                            icon: '🌱',
+                            badge: 'Startup Jobs & Internships',
+                            description: 'Startup hiring marketplace where students and graduates can apply directly to fast-growing tech teams.'
+                        },
+                        {
+                            id: 'unstop',
+                            name: 'Unstop',
+                            url: 'https://unstop.com/',
+                            icon: '🚀',
+                            badge: 'Hackathons & Hiring',
+                            description: 'Student engagement platform hosting national hackathons, coding challenges, case competitions, and campus hiring.'
+                        },
+                        {
+                            id: 'linkedin-jobs',
+                            name: 'LinkedIn Jobs',
+                            url: 'https://www.linkedin.com/jobs/',
+                            icon: '💼',
+                            badge: 'Professional Network',
+                            description: 'Global professional network for building an engineering profile, connecting with recruiters, and tracking job alerts.'
                         },
                         {
                             id: 'audiobook-bay',
@@ -933,10 +1421,12 @@
                 renderDirectory();
             }
 
+            let searchDebounceTimer = null;
             searchInput.addEventListener('input', () => {
                 searchQuery = searchInput.value.trim();
                 clearSearchBtn.style.display = searchQuery ? 'flex' : 'none';
-                renderDirectory();
+                clearTimeout(searchDebounceTimer);
+                searchDebounceTimer = setTimeout(renderDirectory, 80);
             });
 
             clearSearchBtn.addEventListener('click', () => {

@@ -10846,6 +10846,7 @@
                 })
                 .filter(item => item !== null);
 
+            let scrollRafPending = false;
             function onScroll() {
                 let currentSection = null;
                 const scrollPosition = window.scrollY + 120; // Offset for trigger accuracy
@@ -10864,8 +10865,17 @@
                 }
             }
 
-            window.addEventListener('scroll', onScroll);
-            window.addEventListener('resize', onScroll);
+            function scheduleScrollSpy() {
+                if (scrollRafPending) return;
+                scrollRafPending = true;
+                requestAnimationFrame(() => {
+                    scrollRafPending = false;
+                    onScroll();
+                });
+            }
+
+            window.addEventListener('scroll', scheduleScrollSpy, { passive: true });
+            window.addEventListener('resize', scheduleScrollSpy, { passive: true });
             onScroll(); // Initial call on page load
 
             // ==========================================
@@ -12639,7 +12649,11 @@ function applyFilters() {
                 onScroll();
             }
 
-            refInput.addEventListener('input', applyFilters);
+            let refSearchTimer = null;
+            refInput.addEventListener('input', () => {
+                clearTimeout(refSearchTimer);
+                refSearchTimer = setTimeout(applyFilters, 120);
+            });
             careerSelect.addEventListener('change', applyFilters);
             applyFilters(); // Initial sync of filters and career info panel
 
