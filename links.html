@@ -110,6 +110,20 @@
             </div>
         </section>
 
+        <!-- Recently Opened Websites Section -->
+        <section class="links-category-section links-recent-section" id="links-recent-section" aria-label="Recently opened websites">
+            <div class="links-category-header links-recent-header">
+                <div>
+                    <h2 class="links-category-title">🕒 Recently Opened Websites <span class="links-category-count" id="links-recent-count">0</span></h2>
+                    <p class="links-category-subtitle">Automatically saves websites you open so you can jump back in quickly.</p>
+                </div>
+                <button id="links-clear-recent" type="button" class="links-clear-recent-btn" style="display: none;">
+                    <i class="fas fa-trash-can"></i> Clear History
+                </button>
+            </div>
+            <div id="links-recent-body"></div>
+        </section>
+
         <!-- Categorized Resource Cards Container -->
         <main id="links-directory-main" class="links-directory-main">
             <!-- Category sections rendered dynamically -->
@@ -241,6 +255,8 @@
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             const BOOKMARKS_KEY = 'studenthub_bookmarked_links';
+            const RECENT_LINKS_KEY = 'studenthub_recent_links';
+            const MAX_RECENT_LINKS = 12;
 
             const RESOURCE_CATEGORIES = [
                 {
@@ -1905,12 +1921,17 @@
             let showBookmarksOnly = false;
             let searchQuery = '';
             let bookmarkedIds = loadBookmarks();
+            let recentLinks = [];
 
             const searchInput = document.getElementById('links-search-input');
             const clearSearchBtn = document.getElementById('links-clear-search');
             const bookmarksToggleBtn = document.getElementById('links-bookmarks-toggle');
             const bookmarksBadge = document.getElementById('links-bookmarks-badge');
             const pillsContainer = document.getElementById('links-category-pills');
+            const recentSection = document.getElementById('links-recent-section');
+            const recentBody = document.getElementById('links-recent-body');
+            const recentCountEl = document.getElementById('links-recent-count');
+            const clearRecentBtn = document.getElementById('links-clear-recent');
             const directoryMain = document.getElementById('links-directory-main');
             const resultsSummary = document.getElementById('links-results-summary');
             const resetFiltersBtn = document.getElementById('links-reset-filters');
@@ -1923,6 +1944,16 @@
             const bookmarkCountEl = document.getElementById('links-bookmark-count');
             const contestCalendarSection = document.getElementById('weekly-contest-calendar');
             const contestCalendarRows = contestCalendarSection ? contestCalendarSection.querySelectorAll('tbody tr') : [];
+
+            const ITEM_LOOKUP = new Map();
+            const URL_LOOKUP = new Map();
+            RESOURCE_CATEGORIES.forEach(cat => {
+                cat.items.forEach(item => {
+                    ITEM_LOOKUP.set(item.id, { item, category: cat });
+                    URL_LOOKUP.set(item.url.replace(/\/+$/, '').toLowerCase(), item.id);
+                });
+            });
+            recentLinks = loadRecentLinks();
 
             function loadBookmarks() {
                 try {
@@ -1939,6 +1970,134 @@
                 } catch (e) {
                     console.warn('Unable to save bookmarks to localStorage:', e);
                 }
+            }
+
+            function loadRecentLinks() {
+                try {
+                    const saved = JSON.parse(localStorage.getItem(RECENT_LINKS_KEY) || '[]');
+                    if (!Array.isArray(saved)) return [];
+                    const seen = new Set();
+                    return saved
+                        .filter(entry => entry && typeof entry.id === 'string' && ITEM_LOOKUP.has(entry.id) && !seen.has(entry.id) && seen.add(entry.id))
+                        .slice(0, MAX_RECENT_LINKS);
+                } catch (e) {
+                    return [];
+                }
+            }
+
+            function saveRecentLinks() {
+                try {
+                    localStorage.setItem(RECENT_LINKS_KEY, JSON.stringify(recentLinks));
+                } catch (e) {
+                    console.warn('Unable to save recent links to localStorage:', e);
+                }
+            }
+
+            function formatRelativeTime(timestamp) {
+                if (!timestamp) return 'Recently';
+                const diffSec = Math.max(0, Math.floor((Date.now() - timestamp) / 1000));
+                if (diffSec < 60) return 'Just now';
+                const diffMin = Math.floor(diffSec / 60);
+                if (diffMin < 60) return `${diffMin}m ago`;
+                const diffHr = Math.floor(diffMin / 60);
+                if (diffHr < 24) return `${diffHr}h ago`;
+                const diffDay = Math.floor(diffHr / 24);
+                if (diffDay < 7) return `${diffDay}d ago`;
+                return new Date(timestamp).toLocaleDateString();
+            }
+
+            function recordRecentVisit(id) {
+                if (!ITEM_LOOKUP.has(id)) return;
+                recentLinks = [{ id, openedAt: Date.now() }, ...recentLinks.filter(entry => entry.id !== id)].slice(0, MAX_RECENT_LINKS);
+                saveRecentLinks();
+                if (activeCategory === 'recent') {
+                    renderCategoryPills();
+                    renderDirectory();
+                } else {
+                    renderCategoryPills();
+                    renderRecentSection();
+                }
+            }
+
+            function removeRecentVisit(id) {
+                recentLinks = recentLinks.filter(entry => entry.id !== id);
+                saveRecentLinks();
+                renderCategoryPills();
+                if (activeCategory === 'recent') {
+                    renderDirectory();
+                } else {
+                    renderRecentSection();
+                }
+            }
+
+            function clearRecentHistory() {
+                recentLinks = [];
+                saveRecentLinks();
+                renderCategoryPills();
+                if (activeCategory === 'recent') {
+                    renderDirectory();
+                } else {
+                    renderRecentSection();
+                }
+            }
+
+            function renderRecentSection() {
+                if (!recentSection || !recentBody) return;
+                const shouldShow = (activeCategory === 'all' && !showBookmarksOnly && !searchQuery) || activeCategory === 'recent';
+                recentSection.style.display = shouldShow ? '' : 'none';
+                if (recentCountEl) recentCountEl.textContent = recentLinks.length;
+                if (clearRecentBtn) clearRecentBtn.style.display = recentLinks.length > 0 ? 'inline-flex' : 'none';
+                if (!shouldShow) return;
+
+                if (recentLinks.length === 0) {
+                    recentBody.innerHTML = `
+                        <div class="links-recent-empty">
+                            <i class="fas fa-clock-rotate-left" aria-hidden="true"></i>
+                            <span>No recently opened websites yet — click any website card below and it will appear here automatically.</span>
+                        </div>
+                    `;
+                    return;
+                }
+
+                const cardsHtml = recentLinks.map(entry => {
+                    const found = ITEM_LOOKUP.get(entry.id);
+                    if (!found) return '';
+                    const { item, category } = found;
+                    const domain = extractDomain(item.url);
+                    const timeLabel = formatRelativeTime(entry.openedAt);
+                    return `
+                        <article class="recent-link-card" data-id="${item.id}">
+                            <div class="recent-link-top">
+                                <div class="recent-link-identity">
+                                    <span class="recent-link-icon" aria-hidden="true">${item.icon}</span>
+                                    <div class="recent-link-heading">
+                                        <h3 class="recent-link-title">
+                                            <a href="${item.url}" target="_blank" rel="noopener noreferrer" data-visit-id="${item.id}">${item.name}</a>
+                                        </h3>
+                                        <span class="recent-link-cat">${category.icon} ${category.title.split('&')[0].trim()}</span>
+                                    </div>
+                                </div>
+                                <button
+                                    type="button"
+                                    class="recent-link-remove"
+                                    data-remove-recent-id="${item.id}"
+                                    title="Remove from Recently Opened"
+                                    aria-label="Remove ${item.name} from Recently Opened"
+                                >
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                            <div class="recent-link-footer">
+                                <span class="recent-link-meta" title="${domain}"><i class="fas fa-clock"></i> ${timeLabel} · ${domain}</span>
+                                <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="resource-visit-link" data-visit-id="${item.id}">
+                                    Open <i class="fas fa-arrow-up-right-from-square"></i>
+                                </a>
+                            </div>
+                        </article>
+                    `;
+                }).join('');
+
+                recentBody.innerHTML = `<div class="links-recent-grid">${cardsHtml}</div>`;
             }
 
             function getTotalItemsCount() {
@@ -1968,6 +2127,10 @@
                     <button type="button" class="links-cat-pill ${activeCategory === 'all' ? 'active' : ''}" data-cat="all" role="tab" aria-selected="${activeCategory === 'all'}">
                         <span>✨ All Resources</span>
                         <span class="links-pill-count">${allCount}</span>
+                    </button>
+                    <button type="button" class="links-cat-pill ${activeCategory === 'recent' ? 'active' : ''}" data-cat="recent" role="tab" aria-selected="${activeCategory === 'recent'}">
+                        <span>🕒 Recent</span>
+                        <span class="links-pill-count">${recentLinks.length}</span>
                     </button>
                 `;
                 RESOURCE_CATEGORIES.forEach(cat => {
@@ -2009,6 +2172,18 @@
 
             function renderDirectory() {
                 const totalResources = getTotalItemsCount();
+                renderRecentSection();
+
+                if (activeCategory === 'recent') {
+                    directoryMain.innerHTML = '';
+                    directoryMain.style.display = 'none';
+                    if (contestCalendarSection) contestCalendarSection.style.display = 'none';
+                    emptyState.style.display = 'none';
+                    resetFiltersBtn.style.display = 'inline-flex';
+                    resultsSummary.textContent = `Showing ${recentLinks.length} recently opened ${recentLinks.length === 1 ? 'website' : 'websites'}`;
+                    return;
+                }
+
                 const categoriesToRender = RESOURCE_CATEGORIES.filter(cat =>
                     activeCategory === 'all' || cat.id === activeCategory
                 );
@@ -2045,13 +2220,13 @@
                                 </div>
                                 <div class="resource-card-body">
                                     <h3 class="resource-card-title">
-                                        <a href="${item.url}" target="_blank" rel="noopener noreferrer">${item.name}</a>
+                                        <a href="${item.url}" target="_blank" rel="noopener noreferrer" data-visit-id="${item.id}">${item.name}</a>
                                     </h3>
                                     <p class="resource-card-desc">${item.description}</p>
                                 </div>
                                 <div class="resource-card-footer">
                                     <span class="resource-card-domain"><i class="fas fa-globe"></i> ${domain}</span>
-                                    <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="resource-visit-link">
+                                    <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="resource-visit-link" data-visit-id="${item.id}">
                                         Open <i class="fas fa-arrow-up-right-from-square"></i>
                                     </a>
                                 </div>
@@ -2174,6 +2349,38 @@
 
             resetFiltersBtn.addEventListener('click', resetAllFilters);
             emptyResetBtn.addEventListener('click', resetAllFilters);
+
+            if (clearRecentBtn) {
+                clearRecentBtn.addEventListener('click', clearRecentHistory);
+            }
+
+            if (recentBody) {
+                recentBody.addEventListener('click', (e) => {
+                    const removeBtn = e.target.closest('[data-remove-recent-id]');
+                    if (removeBtn) {
+                        e.preventDefault();
+                        removeRecentVisit(removeBtn.getAttribute('data-remove-recent-id'));
+                    }
+                });
+            }
+
+            function handleVisitEvent(e) {
+                if (e.type === 'auxclick' && e.button !== 1) return;
+                const link = e.target.closest('a[data-visit-id]');
+                if (link) {
+                    recordRecentVisit(link.getAttribute('data-visit-id'));
+                    return;
+                }
+                const calendarLink = e.target.closest('#weekly-contest-calendar a[href]');
+                if (calendarLink) {
+                    const normalized = calendarLink.getAttribute('href').replace(/\/+$/, '').toLowerCase();
+                    const matchedId = URL_LOOKUP.get(normalized);
+                    if (matchedId) recordRecentVisit(matchedId);
+                }
+            }
+
+            document.addEventListener('click', handleVisitEvent);
+            document.addEventListener('auxclick', handleVisitEvent);
 
             // Initial render
             updateStats();
