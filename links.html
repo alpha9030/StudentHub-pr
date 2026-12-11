@@ -57,7 +57,7 @@
             <div class="links-hero-text">
                 <span class="links-hero-pill"><i class="fas fa-compass"></i> Curated Resource Directory</span>
                 <h1>🔗 Learning Platforms, AI Tools & Student Links</h1>
-                <p>Explore official vendor training portals, interactive learning platforms, AI study &amp; coding tools, academic research essentials, competitive coding arenas, roadmaps, and career portals — all organized in one place.</p>
+                <p>Explore official vendor training portals, interactive learning platforms, AI study &amp; coding tools, code &amp; DSA visualizers, academic research essentials, competitive coding arenas, roadmaps, and career portals — all organized in one place.</p>
             </div>
             <div class="links-hero-stats">
                 <div class="links-stat-box">
@@ -84,7 +84,7 @@
                         id="links-search-input"
                         type="search"
                         class="links-search-input"
-                        placeholder="Search platforms, AI tools, study resources, skills, or descriptions..."
+                        placeholder="Search platforms, AI tools, visualizers, study resources, skills..."
                         aria-label="Search learning platforms and links"
                     />
                     <button id="links-clear-search" class="links-clear-btn" type="button" title="Clear search" aria-label="Clear search" style="display: none;">
@@ -602,14 +602,6 @@
                             description: 'Extensive computer science reference library covering DSA, Operating Systems, DBMS, Computer Networks, and system design.'
                         },
                         {
-                            id: 'visualgo',
-                            name: 'VisuAlgo',
-                            url: 'https://visualgo.net/',
-                            icon: '📊',
-                            badge: 'Algorithm Visualizer',
-                            description: 'Interactive step-by-step animations for visualizing data structures, sorting, graphs, and dynamic programming algorithms.'
-                        },
-                        {
                             id: 'cs50',
                             name: 'Harvard CS50',
                             url: 'https://cs50.harvard.edu/',
@@ -624,6 +616,142 @@
                             icon: '⚔️',
                             badge: 'Full-Stack Curriculum',
                             description: 'Free, open-source full-stack web development path built around Git workflows, Linux setup, and real-world projects.'
+                        }
+                    ]
+                },
+                {
+                    id: 'visualization-tools',
+                    title: 'Visualization Tools',
+                    icon: '👁️',
+                    description: 'Free interactive visualizers for DSA, Python, SQL, C/C++, Java, JavaScript, regular expressions, Git, and code execution.',
+                    items: [
+                        {
+                            id: 'visualgo',
+                            name: 'VisuAlgo',
+                            url: 'https://visualgo.net/',
+                            icon: '📊',
+                            badge: 'Free • DSA Visualizer',
+                            description: 'Interactive step-by-step animations for visualizing data structures, sorting, trees, graphs, and dynamic programming.'
+                        },
+                        {
+                            id: 'usfca-visualizations',
+                            name: 'USFCA Algorithm Visualizations',
+                            url: 'https://www.cs.usfca.edu/~galles/visualization/Algorithms.html',
+                            icon: '🌳',
+                            badge: 'Free • Trees, Graphs & Sorting',
+                            description: 'Classic interactive HTML5 animations for BSTs, AVL/Red-Black trees, B-trees, heaps, sorting, and graph algorithms.'
+                        },
+                        {
+                            id: 'algorithm-visualizer',
+                            name: 'Algorithm Visualizer',
+                            url: 'https://algorithm-visualizer.org/',
+                            icon: '🧩',
+                            badge: 'Free • Open-Source DSA',
+                            description: 'Interactive code-driven platform that animates sorting, backtracking, graph traversal, and DP algorithms as code executes.'
+                        },
+                        {
+                            id: 'python-tutor',
+                            name: 'Python Tutor',
+                            url: 'https://pythontutor.com/',
+                            icon: '🐍',
+                            badge: 'Free • Python, C, C++, Java & JS',
+                            description: 'Step-by-step memory, call stack, and object reference visualizer supporting Python, Java, C, C++, and JavaScript.'
+                        },
+                        {
+                            id: 'sqliteviz',
+                            name: 'SQLiteViz',
+                            url: 'https://sqliteviz.com/',
+                            icon: '📈',
+                            badge: 'Free • SQL & Data Charts',
+                            description: 'Browser-based SQLite, CSV, and JSON visualizer that turns SQL query outputs into interactive charts and pivot tables.'
+                        },
+                        {
+                            id: 'db-fiddle',
+                            name: 'DB Fiddle',
+                            url: 'https://www.db-fiddle.com/',
+                            icon: '🗄️',
+                            badge: 'Free • PostgreSQL, MySQL & SQLite',
+                            description: 'Online SQL database sandbox for building schemas, testing joins, and inspecting query results across major SQL engines.'
+                        },
+                        {
+                            id: 'sqlbolt',
+                            name: 'SQLBolt',
+                            url: 'https://sqlbolt.com/',
+                            icon: '⚡',
+                            badge: 'Free • Interactive SQL Lessons',
+                            description: 'Interactive browser lessons that let students write SQL queries and immediately see filtered and joined table results.'
+                        },
+                        {
+                            id: 'postgres-explain-visualizer',
+                            name: 'Postgres Explain Visualizer (PEV2)',
+                            url: 'https://explain.dalibo.com/',
+                            icon: '🐘',
+                            badge: 'Free • SQL Execution Plans',
+                            description: 'Visualizes PostgreSQL EXPLAIN and EXPLAIN ANALYZE output as clean tree diagrams to spot slow scans and bottlenecks.'
+                        },
+                        {
+                            id: 'dbdiagram',
+                            name: 'dbdiagram.io',
+                            url: 'https://dbdiagram.io/',
+                            icon: '📐',
+                            badge: 'Free • ER Schema Visualizer',
+                            description: 'Quick code-to-diagram tool for designing and visualizing relational database tables, keys, and ER schemas.'
+                        },
+                        {
+                            id: 'js-visualizer-9000',
+                            name: 'JavaScript Visualizer 9000',
+                            url: 'https://www.jsv9000.app/',
+                            icon: '🟨',
+                            badge: 'Free • JS Event Loop',
+                            description: 'Interactive visualizer showing how the JavaScript Call Stack, Event Loop, Task Queue, and Microtask Queue work.'
+                        },
+                        {
+                            id: 'godbolt',
+                            name: 'Compiler Explorer (Godbolt)',
+                            url: 'https://godbolt.org/',
+                            icon: '⚙️',
+                            badge: 'Free • C, C++, Rust, Python & Java',
+                            description: 'Interactive compiler visualizer showing assembly output, optimizations, and bytecode side-by-side for 30+ languages.'
+                        },
+                        {
+                            id: 'cpp-insights',
+                            name: 'C++ Insights',
+                            url: 'https://cppinsights.io/',
+                            icon: '🔍',
+                            badge: 'Free • C++ Internals Visualizer',
+                            description: 'Reveals what the C++ compiler generates behind templates, lambdas, auto types, and range-based for loops.'
+                        },
+                        {
+                            id: 'regex101',
+                            name: 'Regex101',
+                            url: 'https://regex101.com/',
+                            icon: '🔤',
+                            badge: 'Free • Regex Debugger',
+                            description: 'Real-time regular expression tester and visual token explainer supporting Python, JavaScript, Java, Go, and PCRE.'
+                        },
+                        {
+                            id: 'regexper',
+                            name: 'Regexper',
+                            url: 'https://regexper.com/',
+                            icon: '🛤️',
+                            badge: 'Free • Regex Railroad Diagrams',
+                            description: 'Converts complex regular expressions into clear visual railroad flow diagrams for easy comprehension.'
+                        },
+                        {
+                            id: 'learn-git-branching',
+                            name: 'Learn Git Branching',
+                            url: 'https://learngitbranching.js.org/',
+                            icon: '🌿',
+                            badge: 'Free • Visual Git Sandbox',
+                            description: 'Interactive visual Git playground that animates commits, branches, merges, and rebases in real time.'
+                        },
+                        {
+                            id: 'mermaid-live',
+                            name: 'Mermaid Live Editor',
+                            url: 'https://mermaid.live/',
+                            icon: '🧜‍♀️',
+                            badge: 'Free • Code-to-Diagram',
+                            description: 'Live editor for rendering text definitions into flowcharts, sequence diagrams, ER diagrams, and class diagrams.'
                         }
                     ]
                 },
