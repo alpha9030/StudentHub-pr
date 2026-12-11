@@ -44,7 +44,7 @@ def test_public_pages_open_without_signin(client):
     """Verify core pages and study guides load openly without login or email gates."""
     routes = [
         '/', '/signup', '/account', '/profile',
-        '/reference.html', '/privacy.html',
+        '/reference.html', '/links', '/links.html', '/privacy.html',
         '/C.html', '/Python.html', '/DSA.html', '/JavaScript.html'
     ]
     for route in routes:

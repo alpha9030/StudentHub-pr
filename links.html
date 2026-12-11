@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Links & Learning Platforms - Student Hub</title>
+    <link rel="stylesheet" href="style.css?v=1.0.5">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="app-container links-page-container">
+
+        <!-- Modern App Header (Unified across Student Hub) -->
+        <header class="app-header global-navbar">
+            <div class="header-logo" onclick="window.location.href='index.html#landing'">
+                <span class="logo-icon">🎓</span>
+                <span class="logo-text">Student Hub</span>
+            </div>
+            <nav class="main-nav">
+                <a href="index.html#landing" id="nav-landing">Home</a>
+                <a href="account.html" id="nav-auth">Profile</a>
+                <a href="reference.html" id="nav-references">References</a>
+                <a href="links.html" id="nav-links" class="active">Links</a>
+                <a href="index.html#notes" id="nav-notes">Pravio Notes</a>
+            </nav>
+            <div class="header-controls unified-toolbar">
+                <button class="toolbar-btn theme-toggle-btn" onclick="toggleGlobalTheme()" title="Toggle Theme" aria-label="Toggle Theme">
+                    <i class="fas fa-moon theme-icon"></i>
+                </button>
+                <button class="toolbar-btn settings-btn" onclick="toggleSettingsMenu(event)" title="Settings" aria-label="Settings">
+                    <i class="fas fa-cog"></i>
+                </button>
+                <div id="settings-dropdown-menu" class="settings-dropdown">
+                    <div class="settings-dropdown-item">
+                        <label for="theme-appearance-select"><i class="fas fa-palette"></i> Appearance</label>
+                        <select id="theme-appearance-select" onchange="changeAppearanceMode(this.value)">
+                            <option value="light">Light</option>
+                            <option value="dark">Dark</option>
+                            <option value="system">System</option>
+                        </select>
+                    </div>
+                    <div class="settings-dropdown-item">
+                        <label for="font-size-select"><i class="fas fa-font"></i> Font Size</label>
+                        <select id="font-size-select" onchange="changeFontSize(this.value)">
+                            <option value="small">Small</option>
+                            <option value="medium" selected>Medium</option>
+                            <option value="large">Large</option>
+                        </select>
+                    </div>
+                    <button onclick="resetPreferences()" class="btn btn-secondary reset-prefs-btn" style="width: 100%; margin-top: 4px; padding: 6px; font-size: 13px; font-weight: 600; border-radius: 8px; background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-body); cursor: pointer; transition: background 0.2s;" onmouseover="this.style.background='var(--border-color)'" onmouseout="this.style.background='var(--bg-card)'">Reset Preferences</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Links Hero Header -->
+        <section class="links-hero">
+            <div class="links-hero-text">
+                <span class="links-hero-pill"><i class="fas fa-compass"></i> Curated Resource Directory</span>
+                <h1>🔗 Learning Platforms, Practice & Developer Links</h1>
+                <p>Explore official vendor training portals, interactive learning platforms, competitive coding arenas, roadmaps, and career tools — all organized in one place.</p>
+            </div>
+            <div class="links-hero-stats">
+                <div class="links-stat-box">
+                    <strong id="links-total-count">0</strong>
+                    <span>Total Platforms</span>
+                </div>
+                <div class="links-stat-box">
+                    <strong id="links-category-count">0</strong>
+                    <span>Categories</span>
+                </div>
+                <div class="links-stat-box">
+                    <strong id="links-bookmark-count">0</strong>
+                    <span>Bookmarked</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Search, Bookmarks Toggle & Category Filter Controls -->
+        <section class="links-controls-panel" aria-label="Filter and search learning links">
+            <div class="links-search-row">
+                <div class="links-search-box">
+                    <i class="fas fa-search links-search-icon"></i>
+                    <input
+                        id="links-search-input"
+                        type="search"
+                        class="links-search-input"
+                        placeholder="Search platforms, skills, certifications, or descriptions..."
+                        aria-label="Search learning platforms and links"
+                    />
+                    <button id="links-clear-search" class="links-clear-btn" type="button" title="Clear search" aria-label="Clear search" style="display: none;">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <button id="links-bookmarks-toggle" type="button" class="links-bookmark-filter-btn" aria-pressed="false">
+                    <i class="fas fa-star"></i>
+                    <span>Favourites</span>
+                    <span class="links-filter-badge" id="links-bookmarks-badge">0</span>
+                </button>
+            </div>
+
+            <div class="links-category-pills" id="links-category-pills" role="tablist" aria-label="Filter by category">
+                <!-- Category filter buttons rendered dynamically -->
+            </div>
+
+            <div class="links-results-meta">
+                <span id="links-results-summary">Showing all resources</span>
+                <button id="links-reset-filters" type="button" class="links-reset-btn" style="display: none;">
+                    <i class="fas fa-rotate-left"></i> Reset filters
+                </button>
+            </div>
+        </section>
+
+        <!-- Categorized Resource Cards Container -->
+        <main id="links-directory-main" class="links-directory-main">
+            <!-- Category sections rendered dynamically -->
+        </main>
+
+        <!-- Empty State -->
+        <div id="links-empty-state" class="links-empty-state" style="display: none;">
+            <div class="links-empty-icon">🔍</div>
+            <h3 id="links-empty-title">No matching platforms found</h3>
+            <p id="links-empty-desc">Try adjusting your search query or switching to another category filter.</p>
+            <button type="button" id="links-empty-reset" class="btn btn-primary">Show All Resources</button>
+        </div>
+
+        <footer class="app-footer" style="margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--border-color); text-align: center; color: var(--text-muted); font-size: 13px;">
+            <p>&copy; 2026 Student Hub. All Rights Reserved. Protected by Academic and Software Copyright.</p>
+        </footer>
+    </div>
+
+    <script src="tracker.js?v=1.0.3"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const BOOKMARKS_KEY = 'studenthub_bookmarked_links';
+
+            const RESOURCE_CATEGORIES = [
+                {
+                    id: 'official-learning',
+                    title: 'Official Tech & Vendor Learning Platforms',
+                    icon: '🏛️',
+                    description: 'Official training portals, hands-on labs, and industry-recognized certification paths directly from leading technology companies.',
+                    items: [
+                        {
+                            id: 'ibm-skillsbuild',
+                            name: 'IBM SkillsBuild',
+                            url: 'https://skillsbuild.org/',
+                            icon: '🔵',
+                            badge: 'Official • Free Credentials',
+                            description: 'Free courses, hands-on labs, and digital credentials in AI, cybersecurity, cloud computing, data analytics, and workplace skills.'
+                        },
+                        {
+                            id: 'google-skills',
+                            name: 'Google Skills',
+                            url: 'https://www.skills.google/',
+                            icon: '🌈',
+                            badge: 'Official • Labs & Badges',
+                            description: 'Official Google Cloud and AI skilling hub offering role-based learning paths, interactive cloud labs, and shareable skill badges.'
+                        },
+                        {
+                            id: 'microsoft-learn',
+                            name: 'Microsoft Learn',
+                            url: 'https://learn.microsoft.com/',
+                            icon: '🪟',
+                            badge: 'Official • Certifications',
+                            description: 'Free interactive modules, documentation, and role-based certification tracks for Azure, AI, .NET, Power BI, and Microsoft tools.'
+                        },
+                        {
+                            id: 'aws-skill-builder',
+                            name: 'AWS Skill Builder',
+                            url: 'https://skillbuilder.aws/',
+                            icon: '☁️',
+                            badge: 'Official • Cloud Training',
+                            description: 'Amazon Web Services official training center featuring cloud fundamentals, architecture games, labs, and AWS certification prep.'
+                        },
+                        {
+                            id: 'cisco-netacad',
+                            name: 'Cisco Networking Academy',
+                            url: 'https://www.netacad.com/',
+                            icon: '🔌',
+                            badge: 'Official • Networking & IT',
+                            description: 'Free IT and networking courses from Cisco covering CCNA fundamentals, cybersecurity, Packet Tracer labs, Python, and IoT.'
+                        },
+                        {
+                            id: 'oracle-mylearn',
+                            name: 'Oracle MyLearn',
+                            url: 'https://learn.oracle.com/',
+                            icon: '🟥',
+                            badge: 'Official • OCI & Java',
+                            description: 'Official Oracle training and certification portal for Oracle Cloud Infrastructure (OCI), Java, SQL, and enterprise database systems.'
+                        },
+                        {
+                            id: 'salesforce-trailhead',
+                            name: 'Salesforce Trailhead',
+                            url: 'https://trailhead.salesforce.com/',
+                            icon: '🥾',
+                            badge: 'Official • Gamified CRM',
+                            description: 'Free gamified learning platform to master Salesforce CRM administration, Apex development, Flow automation, and AI integrations.'
+                        },
+                        {
+                            id: 'nvidia-training',
+                            name: 'NVIDIA Training',
+                            url: 'https://www.nvidia.com/en-us/training/',
+                            icon: '🟢',
+                            badge: 'Official • AI & GPU',
+                            description: 'Deep Learning Institute (DLI) hands-on technical workshops and certifications in generative AI, CUDA, and accelerated computing.'
+                        },
+                        {
+                            id: 'mongodb-university',
+                            name: 'MongoDB University',
+                            url: 'https://learn.mongodb.com/',
+                            icon: '🍃',
+                            badge: 'Official • NoSQL Database',
+                            description: 'Free official MongoDB developer and DBA learning paths, interactive Atlas labs, and MongoDB certification preparation.'
+                        },
+                        {
+                            id: 'hubspot-academy',
+                            name: 'HubSpot Academy',
+                            url: 'https://academy.hubspot.com/',
+                            icon: '🧡',
+                            badge: 'Official • Marketing & CRM',
+                            description: 'Free online training and industry certifications in inbound marketing, SEO, content strategy, sales, and CRM operations.'
+                        },
+                        {
+                            id: 'red-hat-learning',
+                            name: 'Red Hat Learning',
+                            url: 'https://www.redhat.com/en/services/training-and-certification',
+                            icon: '🎩',
+                            badge: 'Official • Linux & OpenShift',
+                            description: 'Enterprise training and certification programs for Red Hat Enterprise Linux (RHEL), Ansible automation, and Kubernetes/OpenShift.'
+                        },
+                        {
+                            id: 'servicenow-university',
+                            name: 'ServiceNow University',
+                            url: 'https://learning.servicenow.com/',
+                            icon: '⚙️',
+                            badge: 'Official • Enterprise Workflows',
+                            description: 'Official ServiceNow learning portal for IT Service Management (ITSM), platform scripting, workflow automation, and CSA certifications.'
+                        }
+                    ]
+                },
+                {
+                    id: 'learning-platforms',
+                    title: 'Recommended Learning Platforms & Courses',
+                    icon: '💻',
+                    description: 'Structured interactive curricula, university open courseware, and video lecture platforms for building strong foundations.',
+                    items: [
+                        {
+                            id: 'freecodecamp',
+                            name: 'freeCodeCamp',
+                            url: 'https://www.freecodecamp.org/',
+                            icon: '🔥',
+                            badge: '100% Free Curriculum',
+                            description: 'Complete interactive coding curriculum with hands-on browser projects and free verified certifications across web, Python, and data.'
+                        },
+                        {
+                            id: 'coursera',
+                            name: 'Coursera',
+                            url: 'https://www.coursera.org/',
+                            icon: '🏛️',
+                            badge: 'University Courses',
+                            description: 'University-backed courses, specializations, and professional certificates (many available to audit for free).'
+                        },
+                        {
+                            id: 'edx',
+                            name: 'edX',
+                            url: 'https://www.edx.org/',
+                            icon: '🎓',
+                            badge: 'Academic MOOCs',
+                            description: 'Online courses and MicroMasters programs from MIT, Harvard, Stanford, and global universities across CS and engineering.'
+                        },
+                        {
+                            id: 'mit-ocw',
+                            name: 'MIT OpenCourseWare',
+                            url: 'https://ocw.mit.edu/',
+                            icon: '🏫',
+                            badge: 'Open University',
+                            description: 'Free publication of MIT course materials including full lecture videos, syllabi, problem sets, and exams.'
+                        },
+                        {
+                            id: 'udemy',
+                            name: 'Udemy',
+                            url: 'https://www.udemy.com/',
+                            icon: '🏷️',
+                            badge: 'Video Courses',
+                            description: 'Practical, project-driven video courses covering web development, cloud certifications, DevOps, and programming languages.'
+                        },
+                        {
+                            id: 'class-central',
+                            name: 'Class Central',
+                            url: 'https://www.classcentral.com/',
+                            icon: '🔎',
+                            badge: 'Course Search Engine',
+                            description: 'Search engine and aggregator for discovering free online courses, university MOOCs, and certificate programs worldwide.'
+                        },
+                        {
+                            id: 'scrimba',
+                            name: 'Scrimba',
+                            url: 'https://scrimba.com/',
+                            icon: '🎨',
+                            badge: 'Interactive Screencasts',
+                            description: 'Interactive coding screencasts where you can pause any lesson and edit the instructor’s code directly inside the player.'
+                        },
+                        {
+                            id: 'guvi',
+                            name: 'GUVI',
+                            url: 'https://www.guvi.in/',
+                            icon: '🌐',
+                            badge: 'Vernacular Tech',
+                            description: 'Tech learning platform offering guided programming courses and placement tracks in English and regional languages.'
+                        },
+                        {
+                            id: 'youtube-lectures',
+                            name: 'YouTube Lectures',
+                            url: 'https://www.youtube.com',
+                            icon: '📺',
+                            badge: 'Visual Learning',
+                            description: 'Free video lectures, full university CS playlists, system design walkthroughs, and live coding tutorials.'
+                        },
+                        {
+                            id: 'free-certifications',
+                            name: 'Free Certifications & Courses',
+                            url: 'https://free-certifications.com/',
+                            icon: '📜',
+                            badge: 'Curated Directory',
+                            description: 'Curated index of legitimate free online courses and no-cost digital certification opportunities for students.'
+                        }
+                    ]
+                },
+                {
+                    id: 'practice-platforms',
+                    title: 'Practice & Competitive Coding Platforms',
+                    icon: '🏆',
+                    description: 'Problem-solving arenas, daily coding streaks, SQL interview drills, and rated contest platforms.',
+                    items: [
+                        {
+                            id: 'leetcode',
+                            name: 'LeetCode',
+                            url: 'https://leetcode.com/',
+                            icon: '🗂️',
+                            badge: 'Rank #1 • Daily & Weekly Contests',
+                            description: 'Top platform for software engineering interview prep, DSA problem sets, daily challenges, and Sunday weekly contests.'
+                        },
+                        {
+                            id: 'geeksforgeeks-practice',
+                            name: 'GeeksforGeeks Practice',
+                            url: 'https://practice.geeksforgeeks.org',
+                            icon: '💚',
+                            badge: 'Rank #2 • POTD & Company Sheets',
+                            description: 'Focused DSA coding arena featuring Problem of the Day (POTD), company-wise placement sheets, and weekly contests.'
+                        },
+                        {
+                            id: 'hackerrank',
+                            name: 'HackerRank',
+                            url: 'https://www.hackerrank.com',
+                            icon: '🟩',
+                            badge: 'Rank #3 • Prep Kits & Badges',
+                            description: 'Ideal for mastering language syntax, SQL/Python domain badges, and structured 1-Week and 1-Month interview prep kits.'
+                        },
+                        {
+                            id: 'codechef',
+                            name: 'CodeChef',
+                            url: 'https://www.codechef.com',
+                            icon: '👨‍🍳',
+                            badge: 'Rank #4 • Weekly Starters',
+                            description: 'Beginner-friendly competitive programming platform with division-based ratings and weekly CodeChef Starters contests.'
+                        },
+                        {
+                            id: 'codeforces',
+                            name: 'Codeforces',
+                            url: 'https://codeforces.com',
+                            icon: '⚡',
+                            badge: 'Rank #5 • Div. 1–4 Rounds',
+                            description: 'Premier competitive programming platform hosting 2–3 rated rounds weekly and a deep archive of rated algorithmic problems.'
+                        },
+                        {
+                            id: 'atcoder',
+                            name: 'AtCoder',
+                            url: 'https://atcoder.jp',
+                            icon: '🇯🇵',
+                            badge: 'Rank #6 • Weekly ABC & ARC',
+                            description: 'Renowned Japanese contest platform for clean algorithmic and mathematical problems via Saturday ABC and Sunday ARC rounds.'
+                        },
+                        {
+                            id: 'codewars',
+                            name: 'Codewars',
+                            url: 'https://www.codewars.com',
+                            icon: '🥋',
+                            badge: 'Rank #7 • Daily Katas',
+                            description: 'Interactive rank-up coding exercises (katas) in a community-driven sandbox supporting dozens of programming languages.'
+                        },
+                        {
+                            id: 'exercism',
+                            name: 'Exercism',
+                            url: 'https://exercism.org/',
+                            icon: '🏃',
+                            badge: 'Rank #8 • Free Mentoring',
+                            description: '100% free language mastery tracks with local CLI workflows and optional feedback from experienced human mentors.'
+                        },
+                        {
+                            id: 'project-euler',
+                            name: 'Project Euler',
+                            url: 'https://projecteuler.net',
+                            icon: '📐',
+                            badge: 'Rank #9 • Math & Logic',
+                            description: 'Archive of 800+ challenging mathematical, number-theory, and algorithmic logic puzzles for deep analytical practice.'
+                        },
+                        {
+                            id: 'kaggle',
+                            name: 'Kaggle',
+                            url: 'https://www.kaggle.com/',
+                            icon: '🚢',
+                            badge: 'Rank #10 • ML & Datasets',
+                            description: 'Data science competitions, public datasets, free cloud GPU/TPU notebooks, and micro-courses for ML practitioners.'
+                        },
+                        {
+                            id: 'datalemur',
+                            name: 'DataLemur',
+                            url: 'https://datalemur.com/',
+                            icon: '🐒',
+                            badge: 'SQL & Data Interviews',
+                            description: 'Interactive SQL, Python, and data science interview questions modeled after real technical screens at top tech firms.'
+                        },
+                        {
+                            id: 'keybr',
+                            name: 'Keybr',
+                            url: 'https://www.keybr.com',
+                            icon: '⌨️',
+                            badge: 'Typing Speed',
+                            description: 'Adaptive touch-typing trainer using smart letter frequency drills to improve developer typing speed and accuracy.'
+                        }
+                    ]
+                },
+                {
+                    id: 'docs-roadmaps',
+                    title: 'Documentation, Roadmaps & Cheat Sheets',
+                    icon: '🗺️',
+                    description: 'Authoritative language specifications, step-by-step career roadmaps, and fast syntax cheat sheets.',
+                    items: [
+                        {
+                            id: 'mdn',
+                            name: 'MDN Web Docs',
+                            url: 'https://developer.mozilla.org',
+                            icon: '🦊',
+                            badge: 'Web Standards Docs',
+                            description: 'Authoritative documentation, tutorials, and browser compatibility references for HTML, CSS, JavaScript, and Web APIs.'
+                        },
+                        {
+                            id: 'w3schools',
+                            name: 'W3Schools',
+                            url: 'https://www.w3schools.com',
+                            icon: '📖',
+                            badge: 'Tutorials & Sandbox',
+                            description: 'Clear beginner tutorials, syntax references, and interactive "Try it Yourself" editors for web and backend languages.'
+                        },
+                        {
+                            id: 'roadmap-sh',
+                            name: 'Developer Roadmaps (Roadmap.sh)',
+                            url: 'https://roadmap.sh',
+                            icon: '🗺️',
+                            badge: 'Career Roadmaps',
+                            description: 'Community-curated visual skill trees and study guides for Frontend, Backend, DevOps, AI, Cybersecurity, and more.'
+                        },
+                        {
+                            id: 'roadmap-projects',
+                            name: 'Roadmap.sh Developer Projects',
+                            url: 'https://roadmap.sh/projects',
+                            icon: '🛠️',
+                            badge: 'Portfolio Projects',
+                            description: 'Practical, real-world project specifications ranked by difficulty to help students build portfolio-ready applications.'
+                        },
+                        {
+                            id: 'devdocs',
+                            name: 'DevDocs',
+                            url: 'https://devdocs.io',
+                            icon: '📚',
+                            badge: 'Unified API Docs',
+                            description: 'Fast, searchable, offline-capable API documentation browser combining dozens of programming languages and frameworks.'
+                        },
+                        {
+                            id: 'quickref',
+                            name: 'QuickRef.me',
+                            url: 'https://quickref.me/',
+                            icon: '⚡',
+                            badge: 'Quick Cheat Sheets',
+                            description: 'Concise, single-page developer cheat sheets for languages, Git, Docker, Linux commands, and regular expressions.'
+                        },
+                        {
+                            id: 'geeksforgeeks',
+                            name: 'GeeksforGeeks',
+                            url: 'https://www.geeksforgeeks.org/',
+                            icon: '🤓',
+                            badge: 'CS Articles & Tutorials',
+                            description: 'Extensive computer science reference library covering DSA, Operating Systems, DBMS, Computer Networks, and system design.'
+                        }
+                    ]
+                },
+                {
+                    id: 'dev-community',
+                    title: 'Developer Collaboration, Communities & Student Perks',
+                    icon: '🤝',
+                    description: 'Code hosting, open-source collaboration, programming Q&A forums, and free pro tools for students.',
+                    items: [
+                        {
+                            id: 'github',
+                            name: 'GitHub',
+                            url: 'https://github.com',
+                            icon: '🐙',
+                            badge: 'Code & Collaboration',
+                            description: 'Industry-standard Git hosting platform for version control, open-source contributions, CI/CD, and showcasing student projects.'
+                        },
+                        {
+                            id: 'github-student-pack',
+                            name: 'GitHub Student Pack',
+                            url: 'https://education.github.com/pack',
+                            icon: '🎒',
+                            badge: 'Free Student Perks',
+                            description: 'Verified student bundle unlocking free developer tools, cloud credits, custom domains, and pro IDE licenses.'
+                        },
+                        {
+                            id: 'stackoverflow',
+                            name: 'Stack Overflow',
+                            url: 'https://stackoverflow.com',
+                            icon: '💬',
+                            badge: 'Programming Q&A',
+                            description: 'Largest developer Q&A knowledge base for troubleshooting bugs, runtime errors, and software architecture questions.'
+                        },
+                        {
+                            id: 'dev-to',
+                            name: 'DEV Community',
+                            url: 'https://dev.to/',
+                            icon: '👩‍💻',
+                            badge: 'Tech Articles',
+                            description: 'Open software engineering community for reading practical tutorials, career reflections, and sharing technical blog posts.'
+                        }
+                    ]
+                },
+                {
+                    id: 'career-study-tools',
+                    title: 'Career, Resume & Study Productivity Tools',
+                    icon: '💼',
+                    description: 'ATS-friendly resume builders, job application trackers, AI document readers, and audio study portals.',
+                    items: [
+                        {
+                            id: 'reactive-resume',
+                            name: 'Reactive Resume',
+                            url: 'https://rxresu.me/',
+                            icon: '📝',
+                            badge: 'Resume Builder',
+                            description: 'Free, open-source, privacy-respecting resume builder with clean ATS-friendly templates and instant PDF export.'
+                        },
+                        {
+                            id: 'teal',
+                            name: 'Teal',
+                            url: 'https://www.tealhq.com/',
+                            icon: '📋',
+                            badge: 'Job Tracker & Resume',
+                            description: 'Career workspace combining a job application tracker with AI-assisted resume keyword matching and bullet tailoring.'
+                        },
+                        {
+                            id: 'chatdoc',
+                            name: 'ChatDOC',
+                            url: 'https://chatdoc.com/',
+                            icon: '📄',
+                            badge: 'AI PDF Assistant',
+                            description: 'AI document reader that lets you chat with textbooks, lecture PDFs, and research papers with cited page references.'
+                        },
+                        {
+                            id: 'audiobook-bay',
+                            name: 'Audiobook Bay',
+                            url: 'https://audiobookbay.lu/',
+                            icon: '🎧',
+                            badge: 'Audiobooks Portal',
+                            description: 'Community audiobook portal for discovering spoken-word books and audio learning material.'
+                        }
+                    ]
+                }
+            ];
+
+            let activeCategory = 'all';
+            let showBookmarksOnly = false;
+            let searchQuery = '';
+            let bookmarkedIds = loadBookmarks();
+
+            const searchInput = document.getElementById('links-search-input');
+            const clearSearchBtn = document.getElementById('links-clear-search');
+            const bookmarksToggleBtn = document.getElementById('links-bookmarks-toggle');
+            const bookmarksBadge = document.getElementById('links-bookmarks-badge');
+            const pillsContainer = document.getElementById('links-category-pills');
+            const directoryMain = document.getElementById('links-directory-main');
+            const resultsSummary = document.getElementById('links-results-summary');
+            const resetFiltersBtn = document.getElementById('links-reset-filters');
+            const emptyState = document.getElementById('links-empty-state');
+            const emptyTitle = document.getElementById('links-empty-title');
+            const emptyDesc = document.getElementById('links-empty-desc');
+            const emptyResetBtn = document.getElementById('links-empty-reset');
+            const totalCountEl = document.getElementById('links-total-count');
+            const categoryCountEl = document.getElementById('links-category-count');
+            const bookmarkCountEl = document.getElementById('links-bookmark-count');
+
+            function loadBookmarks() {
+                try {
+                    const saved = JSON.parse(localStorage.getItem(BOOKMARKS_KEY) || '[]');
+                    return new Set(Array.isArray(saved) ? saved : []);
+                } catch (e) {
+                    return new Set();
+                }
+            }
+
+            function saveBookmarks() {
+                try {
+                    localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(Array.from(bookmarkedIds)));
+                } catch (e) {
+                    console.warn('Unable to save bookmarks to localStorage:', e);
+                }
+            }
+
+            function getTotalItemsCount() {
+                return RESOURCE_CATEGORIES.reduce((sum, cat) => sum + cat.items.length, 0);
+            }
+
+            function extractDomain(url) {
+                try {
+                    return new URL(url).hostname.replace(/^www\./, '');
+                } catch (e) {
+                    return url;
+                }
+            }
+
+            function updateStats() {
+                const total = getTotalItemsCount();
+                const bookmarkTotal = bookmarkedIds.size;
+                if (totalCountEl) totalCountEl.textContent = total;
+                if (categoryCountEl) categoryCountEl.textContent = RESOURCE_CATEGORIES.length;
+                if (bookmarkCountEl) bookmarkCountEl.textContent = bookmarkTotal;
+                if (bookmarksBadge) bookmarksBadge.textContent = bookmarkTotal;
+            }
+
+            function renderCategoryPills() {
+                const allCount = getTotalItemsCount();
+                let html = `
+                    <button type="button" class="links-cat-pill ${activeCategory === 'all' ? 'active' : ''}" data-cat="all" role="tab" aria-selected="${activeCategory === 'all'}">
+                        <span>✨ All Resources</span>
+                        <span class="links-pill-count">${allCount}</span>
+                    </button>
+                `;
+                RESOURCE_CATEGORIES.forEach(cat => {
+                    const isActive = activeCategory === cat.id;
+                    html += `
+                        <button type="button" class="links-cat-pill ${isActive ? 'active' : ''}" data-cat="${cat.id}" role="tab" aria-selected="${isActive}">
+                            <span>${cat.icon} ${cat.title.split('&')[0].trim()}</span>
+                            <span class="links-pill-count">${cat.items.length}</span>
+                        </button>
+                    `;
+                });
+                pillsContainer.innerHTML = html;
+
+                pillsContainer.querySelectorAll('.links-cat-pill').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        activeCategory = btn.getAttribute('data-cat');
+                        renderCategoryPills();
+                        renderDirectory();
+                    });
+                });
+            }
+
+            function matchesFilters(item, category) {
+                if (showBookmarksOnly && !bookmarkedIds.has(item.id)) {
+                    return false;
+                }
+                if (!searchQuery) {
+                    return true;
+                }
+                const q = searchQuery.toLowerCase();
+                return (
+                    item.name.toLowerCase().includes(q) ||
+                    item.description.toLowerCase().includes(q) ||
+                    item.badge.toLowerCase().includes(q) ||
+                    item.url.toLowerCase().includes(q) ||
+                    category.title.toLowerCase().includes(q)
+                );
+            }
+
+            function renderDirectory() {
+                const totalResources = getTotalItemsCount();
+                const categoriesToRender = RESOURCE_CATEGORIES.filter(cat =>
+                    activeCategory === 'all' || cat.id === activeCategory
+                );
+
+                let visibleCount = 0;
+                let sectionsHtml = '';
+
+                categoriesToRender.forEach(cat => {
+                    const matchingItems = cat.items.filter(item => matchesFilters(item, cat));
+                    if (matchingItems.length === 0) return;
+
+                    visibleCount += matchingItems.length;
+
+                    const cardsHtml = matchingItems.map(item => {
+                        const isBookmarked = bookmarkedIds.has(item.id);
+                        const domain = extractDomain(item.url);
+                        return `
+                            <article class="resource-card ${isBookmarked ? 'is-bookmarked' : ''}" data-id="${item.id}">
+                                <div class="resource-card-top">
+                                    <div class="resource-card-identity">
+                                        <span class="resource-card-icon" aria-hidden="true">${item.icon}</span>
+                                        <span class="resource-card-badge">${item.badge}</span>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        class="resource-bookmark-btn ${isBookmarked ? 'active' : ''}"
+                                        data-bookmark-id="${item.id}"
+                                        aria-label="${isBookmarked ? 'Remove bookmark for ' + item.name : 'Bookmark ' + item.name}"
+                                        aria-pressed="${isBookmarked}"
+                                        title="${isBookmarked ? 'Remove from Favourites' : 'Save to Favourites'}"
+                                    >
+                                        <i class="${isBookmarked ? 'fas' : 'far'} fa-star"></i>
+                                    </button>
+                                </div>
+                                <div class="resource-card-body">
+                                    <h3 class="resource-card-title">
+                                        <a href="${item.url}" target="_blank" rel="noopener noreferrer">${item.name}</a>
+                                    </h3>
+                                    <p class="resource-card-desc">${item.description}</p>
+                                </div>
+                                <div class="resource-card-footer">
+                                    <span class="resource-card-domain"><i class="fas fa-globe"></i> ${domain}</span>
+                                    <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="resource-visit-link">
+                                        Open <i class="fas fa-arrow-up-right-from-square"></i>
+                                    </a>
+                                </div>
+                            </article>
+                        `;
+                    }).join('');
+
+                    sectionsHtml += `
+                        <section class="links-category-section" id="cat-${cat.id}">
+                            <div class="links-category-header">
+                                <div>
+                                    <h2 class="links-category-title">${cat.icon} ${cat.title} <span class="links-category-count">${matchingItems.length}</span></h2>
+                                    <p class="links-category-subtitle">${cat.description}</p>
+                                </div>
+                            </div>
+                            <div class="links-cards-grid">
+                                ${cardsHtml}
+                            </div>
+                        </section>
+                    `;
+                });
+
+                directoryMain.innerHTML = sectionsHtml;
+
+                // Attach bookmark click handlers
+                directoryMain.querySelectorAll('.resource-bookmark-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        const id = btn.getAttribute('data-bookmark-id');
+                        if (bookmarkedIds.has(id)) {
+                            bookmarkedIds.delete(id);
+                        } else {
+                            bookmarkedIds.add(id);
+                        }
+                        saveBookmarks();
+                        updateStats();
+                        renderDirectory();
+                    });
+                });
+
+                // Update summary & empty state
+                const isFiltered = activeCategory !== 'all' || showBookmarksOnly || searchQuery.length > 0;
+                resetFiltersBtn.style.display = isFiltered ? 'inline-flex' : 'none';
+
+                if (visibleCount === 0) {
+                    directoryMain.style.display = 'none';
+                    emptyState.style.display = 'block';
+                    if (showBookmarksOnly && bookmarkedIds.size === 0) {
+                        emptyTitle.textContent = 'No bookmarked resources yet';
+                        emptyDesc.textContent = 'Click the star icon on any platform card to save your favourite links here for quick access.';
+                    } else {
+                        emptyTitle.textContent = 'No matching platforms found';
+                        emptyDesc.textContent = 'Try adjusting your search query or switching to another category filter.';
+                    }
+                    resultsSummary.textContent = `Showing 0 of ${totalResources} resources`;
+                } else {
+                    directoryMain.style.display = '';
+                    emptyState.style.display = 'none';
+                    resultsSummary.textContent = isFiltered
+                        ? `Showing ${visibleCount} of ${totalResources} resources`
+                        : `Showing all ${totalResources} resources across ${RESOURCE_CATEGORIES.length} categories`;
+                }
+            }
+
+            function resetAllFilters() {
+                activeCategory = 'all';
+                showBookmarksOnly = false;
+                searchQuery = '';
+                searchInput.value = '';
+                clearSearchBtn.style.display = 'none';
+                bookmarksToggleBtn.classList.remove('active');
+                bookmarksToggleBtn.setAttribute('aria-pressed', 'false');
+                renderCategoryPills();
+                renderDirectory();
+            }
+
+            searchInput.addEventListener('input', () => {
+                searchQuery = searchInput.value.trim();
+                clearSearchBtn.style.display = searchQuery ? 'flex' : 'none';
+                renderDirectory();
+            });
+
+            clearSearchBtn.addEventListener('click', () => {
+                searchInput.value = '';
+                searchQuery = '';
+                clearSearchBtn.style.display = 'none';
+                searchInput.focus();
+                renderDirectory();
+            });
+
+            bookmarksToggleBtn.addEventListener('click', () => {
+                showBookmarksOnly = !showBookmarksOnly;
+                bookmarksToggleBtn.classList.toggle('active', showBookmarksOnly);
+                bookmarksToggleBtn.setAttribute('aria-pressed', String(showBookmarksOnly));
+                renderDirectory();
+            });
+
+            resetFiltersBtn.addEventListener('click', resetAllFilters);
+            emptyResetBtn.addEventListener('click', resetAllFilters);
+
+            // Initial render
+            updateStats();
+            renderCategoryPills();
+            renderDirectory();
+        });
+    </script>
+</body>
+</html>

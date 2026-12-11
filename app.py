@@ -40,6 +40,12 @@ def serve_profile():
     return send_from_directory('.', 'account.html')
 
 
+@app.route('/links')
+@app.route('/links.html')
+def serve_links():
+    return send_from_directory('.', 'links.html')
+
+
 @app.route('/health', methods=['GET'])
 def health():
     return jsonify({'status': 'healthy'}), 200

@@ -194,6 +194,7 @@
                     <a href="index.html">Home</a>
                     <a href="account.html">Profile</a>
                     <a href="reference.html">References</a>
+                    <a href="links.html">Links</a>
                 </nav>
                 <hr>
             `;
