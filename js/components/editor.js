@@ -234,6 +234,8 @@ class Editor {
         ` : '';
 
         pageContainer.innerHTML = `
+            <!-- Sticky Editor Toolbar Wrapper -->
+            <div class="note-editor-toolbar">
             <!-- Template styling bar -->
             <div class="template-bar">
                 <div style="display: flex; align-items: center; gap: 10px;">
@@ -264,8 +266,6 @@ class Editor {
                     <button class="btn btn-secondary btn-sm" id="btn-add-image" title="Insert Local Image"><i data-lucide="image"></i><span>Image</span></button>
                     <button class="btn btn-secondary btn-sm" id="btn-toggle-draw"><i data-lucide="pen-tool"></i><span>Draw</span></button>
                     <button class="btn btn-secondary btn-sm" id="btn-toggle-flow"><i data-lucide="git-commit"></i><span>Flowchart</span></button>
-                    <button class="btn btn-secondary btn-sm" id="btn-ai-flashcards" title="Generate or View AI Flashcards" style="background: rgba(99, 102, 241, 0.1); color: var(--color-primary); border-color: rgba(99, 102, 241, 0.3);"><i data-lucide="zap"></i><span>AI Flashcards</span></button>
-                    <button class="btn btn-secondary btn-sm" id="btn-ai-cheatsheet" title="Generate or View AI Cheat-Sheet" style="background: rgba(168, 85, 247, 0.1); color: var(--color-accent); border-color: rgba(168, 85, 247, 0.3);"><i data-lucide="file-text"></i><span>AI Cheat-Sheet</span></button>
                     <button class="btn btn-primary btn-sm" id="btn-save-note" title="Save Note changes" style="background-color: var(--color-primary); color: white;"><i data-lucide="save"></i><span>Save</span></button>
                     <div style="position: relative; display: inline-block;">
                         <button class="btn btn-secondary btn-sm" id="btn-export-note" title="Export Note Options"><i data-lucide="download"></i><span>Export</span></button>
@@ -302,9 +302,30 @@ class Editor {
                     <option value="7">48px</option>
                 </select>
 
-                <div style="position: relative; display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-card);" title="Text Color">
-                    <i data-lucide="palette" style="width: 13px; height: 13px; color: var(--text-muted);"></i>
-                    <input type="color" id="format-color-picker" value="#6366f1" style="width: 20px; height: 20px; border: none; padding: 0; background: transparent; cursor: pointer; border-radius: 3px;" title="Choose Text Highlight Color">
+                <div style="position: relative; display: inline-block;">
+                    <button class="icon-btn color-picker-trigger" id="format-color-trigger" type="button" title="Text & Highlight Color" style="padding: 4px 8px; display: inline-flex; align-items: center; gap: 4px;">
+                        <span style="display: inline-flex; flex-direction: column; align-items: center; line-height: 1;">
+                            <i data-lucide="palette" style="width: 14px; height: 14px;"></i>
+                            <span id="format-color-indicator" style="width: 14px; height: 3px; border-radius: 2px; background-color: #6366f1; margin-top: 1px;"></span>
+                        </span>
+                        <i data-lucide="chevron-down" style="width: 10px; height: 10px; opacity: 0.7;"></i>
+                    </button>
+                    <div id="color-grid-popover" class="hidden color-grid-popover" role="dialog" aria-label="Color Palette">
+                        <div class="color-grid-tabs">
+                            <button type="button" class="color-grid-tab active" data-mode="text">Text</button>
+                            <button type="button" class="color-grid-tab" data-mode="highlight">Highlight</button>
+                        </div>
+                        <div class="color-grid-swatches" id="color-grid-swatches"></div>
+                        <div class="color-grid-footer">
+                            <button type="button" class="color-grid-reset" id="color-grid-reset" title="Reset color to default">Default</button>
+                            <label class="color-grid-custom" title="Pick a custom color">
+                                <span id="color-grid-custom-dot" class="color-grid-custom-dot"></span>
+                                <span>Custom</span>
+                                <input type="color" id="format-color-picker" value="#6366f1">
+                            </label>
+                        </div>
+                        <div class="color-grid-preview" id="color-grid-preview">Pick a text color</div>
+                    </div>
                 </div>
 
                 <div style="width: 1px; height: 16px; background-color: var(--border-color); margin: 0 2px;"></div>
@@ -326,6 +347,18 @@ class Editor {
 
                 <button class="icon-btn" id="format-list-ul" title="Bulleted List" style="padding: 4px 8px;"><i data-lucide="list" style="width: 14px; height: 14px;"></i></button>
                 <button class="icon-btn" id="format-list-ol" title="Numbered List" style="padding: 4px 8px;"><i data-lucide="list-ordered" style="width: 14px; height: 14px;"></i></button>
+                <button class="icon-btn" id="format-list-check" title="Checklist / To-Do List" style="padding: 4px 8px;"><i data-lucide="check-square" style="width: 14px; height: 14px;"></i></button>
+
+                <div style="width: 1px; height: 16px; background-color: var(--border-color); margin: 0 2px;"></div>
+
+                <div style="position: relative; display: inline-block;">
+                    <button class="icon-btn" id="format-insert-table" title="Insert Table" style="padding: 4px 8px;"><i data-lucide="table" style="width: 14px; height: 14px;"></i></button>
+                    <div id="table-grid-popover" class="hidden table-grid-popover">
+                        <div class="table-grid-cells" id="table-grid-cells"></div>
+                        <div class="table-grid-label" id="table-grid-label">Insert Table</div>
+                    </div>
+                </div>
+            </div>
             </div>
 
             <div style="flex: 1; overflow-y: auto; padding: 28px;">
@@ -373,7 +406,7 @@ class Editor {
             </div>
 
             <!-- Shared Floating Element Context Toolbar -->
-            <div id="element-floating-toolbar" class="hidden" style="position: fixed; z-index: 1000; display: flex; align-items: center; gap: 6px; padding: 6px 10px; background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md); box-shadow: var(--shadow-lg); pointer-events: auto;"></div>
+            <div id="element-floating-toolbar" class="hidden" style="position: fixed; z-index: 1000; display: flex; align-items: center; gap: 6px; padding: 6px 10px; background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md); box-shadow: var(--shadow-lg); pointer-events: auto; white-space: nowrap; width: max-content;"></div>
         `;
 
         lucide.createIcons();
@@ -472,21 +505,6 @@ class Editor {
             });
         }
 
-        // AI Flashcards and Cheat-Sheet button listeners
-        const aiFlashcardsBtn = document.getElementById('btn-ai-flashcards');
-        if (aiFlashcardsBtn) {
-            aiFlashcardsBtn.addEventListener('click', () => {
-                this.openAIFlashcardsModal(note);
-            });
-        }
-
-        const aiCheatsheetBtn = document.getElementById('btn-ai-cheatsheet');
-        if (aiCheatsheetBtn) {
-            aiCheatsheetBtn.addEventListener('click', () => {
-                this.openAICheatsheetModal(note);
-            });
-        }
-
         // Insert Local Image
         const addImgBtn = document.getElementById('btn-add-image');
         if (addImgBtn) {
@@ -543,6 +561,231 @@ class Editor {
         bindFormatBtn('format-align-right', 'justifyRight');
         bindFormatBtn('format-list-ul', 'insertUnorderedList');
         bindFormatBtn('format-list-ol', 'insertOrderedList');
+
+        // Helper to save/restore selection inside note editor
+        let savedEditorRange = null;
+        const saveEditorSelection = () => {
+            const sel = window.getSelection();
+            if (sel && sel.rangeCount > 0 && textEdit.contains(sel.anchorNode)) {
+                savedEditorRange = sel.getRangeAt(0).cloneRange();
+            }
+        };
+        const restoreEditorSelection = () => {
+            textEdit.focus();
+            if (savedEditorRange) {
+                const sel = window.getSelection();
+                sel.removeAllRanges();
+                sel.addRange(savedEditorRange);
+            }
+        };
+        const persistNote = () => {
+            note.content = textEdit.innerHTML;
+            note.lastEdited = new Date().toISOString();
+            this.app.saveToLocalStorage();
+        };
+
+        // Bind Checklist / To-Do List button
+        const checklistBtn = document.getElementById('format-list-check');
+        if (checklistBtn) {
+            checklistBtn.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                saveEditorSelection();
+            });
+            checklistBtn.addEventListener('click', () => {
+                restoreEditorSelection();
+                const sel = window.getSelection();
+                const selectedText = sel && !sel.isCollapsed ? sel.toString() : '';
+
+                const buildItemHtml = (label) =>
+                    `<div class="note-checklist-item"><input type="checkbox" class="note-checklist-checkbox" contenteditable="false"><span class="note-checklist-text">${label || '<br>'}</span></div>`;
+
+                if (selectedText.trim()) {
+                    const lines = selectedText.split(/\r?\n/).filter(l => l.trim().length > 0);
+                    const html = lines.map(l => {
+                        const safe = l.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                        return buildItemHtml(safe);
+                    }).join('');
+                    document.execCommand('insertHTML', false, html);
+                } else {
+                    const item = document.createElement('div');
+                    item.className = 'note-checklist-item';
+                    item.innerHTML = '<input type="checkbox" class="note-checklist-checkbox" contenteditable="false"><span class="note-checklist-text"><br></span>';
+
+                    if (sel && sel.rangeCount > 0 && textEdit.contains(sel.anchorNode)) {
+                        const range = sel.getRangeAt(0);
+                        range.deleteContents();
+                        range.insertNode(item);
+                    } else {
+                        textEdit.appendChild(item);
+                    }
+
+                    const span = item.querySelector('.note-checklist-text');
+                    if (span) {
+                        const newRange = document.createRange();
+                        newRange.setStart(span, 0);
+                        newRange.collapse(true);
+                        sel.removeAllRanges();
+                        sel.addRange(newRange);
+                    }
+                }
+
+                persistNote();
+            });
+        }
+
+        // Persist checkbox checked state attribute and completed styling
+        textEdit.addEventListener('change', (e) => {
+            if (e.target && e.target.classList && e.target.classList.contains('note-checklist-checkbox')) {
+                const cb = e.target;
+                if (cb.checked) {
+                    cb.setAttribute('checked', 'checked');
+                } else {
+                    cb.removeAttribute('checked');
+                }
+                const row = cb.closest('.note-checklist-item');
+                if (row) {
+                    row.classList.toggle('checked', cb.checked);
+                }
+                persistNote();
+            }
+        });
+
+        // Continue or exit checklist on Enter
+        textEdit.addEventListener('keydown', (e) => {
+            if (e.key !== 'Enter' || e.shiftKey) return;
+            const sel = window.getSelection();
+            if (!sel || sel.rangeCount === 0) return;
+            const anchorEl = sel.anchorNode.nodeType === Node.ELEMENT_NODE ? sel.anchorNode : sel.anchorNode.parentElement;
+            const currentItem = anchorEl ? anchorEl.closest('.note-checklist-item') : null;
+            if (!currentItem || !textEdit.contains(currentItem)) return;
+
+            e.preventDefault();
+            const textSpan = currentItem.querySelector('.note-checklist-text');
+            const isEmpty = !textSpan || textSpan.textContent.replace(/\u200B/g, '').trim() === '';
+
+            if (isEmpty) {
+                const p = document.createElement('p');
+                p.innerHTML = '<br>';
+                currentItem.replaceWith(p);
+                const r = document.createRange();
+                r.setStart(p, 0);
+                r.collapse(true);
+                sel.removeAllRanges();
+                sel.addRange(r);
+            } else {
+                const nextItem = document.createElement('div');
+                nextItem.className = 'note-checklist-item';
+                nextItem.innerHTML = '<input type="checkbox" class="note-checklist-checkbox" contenteditable="false"><span class="note-checklist-text"><br></span>';
+                currentItem.after(nextItem);
+                const nextSpan = nextItem.querySelector('.note-checklist-text');
+                const r = document.createRange();
+                r.setStart(nextSpan, 0);
+                r.collapse(true);
+                sel.removeAllRanges();
+                sel.addRange(r);
+            }
+            persistNote();
+        });
+
+        // Bind Insert Table button & quick grid picker
+        const insertTableBtn = document.getElementById('format-insert-table');
+        const tablePopover = document.getElementById('table-grid-popover');
+        const tableGridCells = document.getElementById('table-grid-cells');
+        const tableGridLabel = document.getElementById('table-grid-label');
+
+        if (insertTableBtn && tablePopover && tableGridCells && tableGridLabel) {
+            const maxRows = 6;
+            const maxCols = 6;
+            let cellsHtml = '';
+            for (let r = 1; r <= maxRows; r++) {
+                for (let c = 1; c <= maxCols; c++) {
+                    cellsHtml += `<div class="table-grid-cell" data-row="${r}" data-col="${c}"></div>`;
+                }
+            }
+            tableGridCells.innerHTML = cellsHtml;
+
+            const highlightGrid = (rows, cols) => {
+                tableGridCells.querySelectorAll('.table-grid-cell').forEach(cell => {
+                    const cr = parseInt(cell.getAttribute('data-row'), 10);
+                    const cc = parseInt(cell.getAttribute('data-col'), 10);
+                    cell.classList.toggle('active', cr <= rows && cc <= cols);
+                });
+                tableGridLabel.textContent = rows > 0 && cols > 0 ? `${rows} × ${cols} Table` : 'Insert Table';
+            };
+
+            insertTableBtn.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                saveEditorSelection();
+            });
+
+            insertTableBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const colorPop = document.getElementById('color-grid-popover');
+                if (colorPop) colorPop.classList.add('hidden');
+                if (stickyPopover) stickyPopover.classList.add('hidden');
+                tablePopover.classList.toggle('hidden');
+                if (!tablePopover.classList.contains('hidden')) {
+                    highlightGrid(0, 0);
+                }
+            });
+
+            tableGridCells.addEventListener('mouseover', (e) => {
+                const cell = e.target.closest('.table-grid-cell');
+                if (!cell) return;
+                highlightGrid(parseInt(cell.getAttribute('data-row'), 10), parseInt(cell.getAttribute('data-col'), 10));
+            });
+
+            tableGridCells.addEventListener('mouseleave', () => highlightGrid(0, 0));
+
+            tableGridCells.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+            });
+
+            tableGridCells.addEventListener('click', (e) => {
+                const cell = e.target.closest('.table-grid-cell');
+                if (!cell) return;
+                e.stopPropagation();
+
+                const rows = parseInt(cell.getAttribute('data-row'), 10);
+                const cols = parseInt(cell.getAttribute('data-col'), 10);
+                tablePopover.classList.add('hidden');
+
+                let tableHtml = '<table class="note-table"><thead><tr>';
+                for (let c = 1; c <= cols; c++) {
+                    tableHtml += `<th>Header ${c}</th>`;
+                }
+                tableHtml += '</tr></thead>';
+
+                if (rows > 1) {
+                    tableHtml += '<tbody>';
+                    for (let r = 2; r <= rows; r++) {
+                        tableHtml += '<tr>';
+                        for (let c = 1; c <= cols; c++) {
+                            tableHtml += '<td><br></td>';
+                        }
+                        tableHtml += '</tr>';
+                    }
+                    tableHtml += '</tbody>';
+                }
+                tableHtml += '</table><p><br></p>';
+
+                restoreEditorSelection();
+                const sel = window.getSelection();
+                if (sel && sel.rangeCount > 0 && textEdit.contains(sel.anchorNode)) {
+                    document.execCommand('insertHTML', false, tableHtml);
+                } else {
+                    textEdit.insertAdjacentHTML('beforeend', tableHtml);
+                }
+
+                persistNote();
+            });
+
+            document.addEventListener('click', (e) => {
+                if (!tablePopover.contains(e.target) && !insertTableBtn.contains(e.target)) {
+                    tablePopover.classList.add('hidden');
+                }
+            });
+        }
 
         // Bind Zettelkasten note linker button
         const linkNoteBtn = document.getElementById('format-link-note');
@@ -609,25 +852,232 @@ class Editor {
             });
         }
 
+        const colorTrigger = document.getElementById('format-color-trigger');
+        const colorPopover = document.getElementById('color-grid-popover');
+        const colorSwatches = document.getElementById('color-grid-swatches');
+        const colorPreview = document.getElementById('color-grid-preview');
+        const colorResetBtn = document.getElementById('color-grid-reset');
+        const colorIndicator = document.getElementById('format-color-indicator');
+        const colorCustomDot = document.getElementById('color-grid-custom-dot');
         const colorPicker = document.getElementById('format-color-picker');
-        if (colorPicker) {
-            const applySelectedColor = (color) => {
-                textEdit.focus();
-                const sel = window.getSelection();
-                if (sel && sel.rangeCount > 0 && !sel.isCollapsed) {
-                    document.execCommand('foreColor', false, color);
+
+        if (colorTrigger && colorPopover && colorSwatches && colorPicker) {
+            const textPalette = [
+                { name: 'Black', hex: '#0f172a' },
+                { name: 'Slate', hex: '#334155' },
+                { name: 'Gray', hex: '#64748b' },
+                { name: 'Silver', hex: '#94a3b8' },
+                { name: 'Light Gray', hex: '#cbd5e1' },
+                { name: 'White', hex: '#ffffff' },
+                { name: 'Brown', hex: '#78350f' },
+                { name: 'Rose', hex: '#9f1239' },
+                { name: 'Red', hex: '#dc2626' },
+                { name: 'Coral', hex: '#ef4444' },
+                { name: 'Orange', hex: '#ea580c' },
+                { name: 'Amber', hex: '#d97706' },
+                { name: 'Gold', hex: '#eab308' },
+                { name: 'Lime', hex: '#65a30d' },
+                { name: 'Green', hex: '#16a34a' },
+                { name: 'Emerald', hex: '#059669' },
+                { name: 'Teal', hex: '#0d9488' },
+                { name: 'Cyan', hex: '#0891b2' },
+                { name: 'Sky', hex: '#0284c7' },
+                { name: 'Blue', hex: '#2563eb' },
+                { name: 'Indigo', hex: '#6366f1' },
+                { name: 'Violet', hex: '#7c3aed' },
+                { name: 'Purple', hex: '#9333ea' },
+                { name: 'Pink', hex: '#db2777' },
+                { name: 'Soft Red', hex: '#f87171' },
+                { name: 'Soft Orange', hex: '#fb923c' },
+                { name: 'Soft Yellow', hex: '#facc15' },
+                { name: 'Soft Green', hex: '#4ade80' },
+                { name: 'Soft Teal', hex: '#2dd4bf' },
+                { name: 'Soft Blue', hex: '#60a5fa' },
+                { name: 'Soft Indigo', hex: '#818cf8' },
+                { name: 'Soft Pink', hex: '#f472b6' }
+            ];
+
+            const highlightPalette = [
+                { name: 'Yellow', hex: '#fef08a' },
+                { name: 'Amber', hex: '#fde68a' },
+                { name: 'Orange', hex: '#fed7aa' },
+                { name: 'Peach', hex: '#fecaca' },
+                { name: 'Pink', hex: '#fbcfe8' },
+                { name: 'Lavender', hex: '#e9d5ff' },
+                { name: 'Indigo', hex: '#c7d2fe' },
+                { name: 'Sky', hex: '#bae6fd' },
+                { name: 'Cyan', hex: '#a5f3fc' },
+                { name: 'Mint', hex: '#99f6e4' },
+                { name: 'Green', hex: '#bbf7d0' },
+                { name: 'Lime', hex: '#d9f99d' },
+                { name: 'Warm Gray', hex: '#e7e5e4' },
+                { name: 'Cool Gray', hex: '#e2e8f0' },
+                { name: 'Bright Red', hex: '#fca5a5' },
+                { name: 'Bright Violet', hex: '#ddd6fe' }
+            ];
+
+            let colorMode = 'text';
+            let activeTextColor = '#6366f1';
+            let activeHighlightColor = '#fef08a';
+
+            const getActiveColor = () => colorMode === 'text' ? activeTextColor : activeHighlightColor;
+            const setActiveColor = (hex) => {
+                if (colorMode === 'text') {
+                    activeTextColor = hex;
                 } else {
-                    document.execCommand('insertHTML', false, `<span style="color: ${color};">&#8203;</span>`);
+                    activeHighlightColor = hex;
                 }
-                note.content = textEdit.innerHTML;
-                this.app.saveToLocalStorage();
+                if (colorIndicator) colorIndicator.style.backgroundColor = hex;
+                if (colorCustomDot) colorCustomDot.style.backgroundColor = hex;
+                colorPicker.value = hex;
             };
 
+            const updatePreview = (text) => {
+                if (colorPreview) {
+                    colorPreview.textContent = text || (colorMode === 'text' ? 'Pick a text color' : 'Pick a highlight color');
+                }
+            };
+
+            const renderSwatches = () => {
+                const palette = colorMode === 'text' ? textPalette : highlightPalette;
+                const current = getActiveColor().toLowerCase();
+                colorSwatches.innerHTML = palette.map(({ name, hex }) => `
+                    <button
+                        type="button"
+                        class="color-grid-swatch${hex.toLowerCase() === current ? ' active' : ''}"
+                        data-color="${hex}"
+                        data-name="${name}"
+                        style="background-color: ${hex};"
+                        title="${name} (${hex})"
+                        aria-label="${name} ${hex}"
+                    ></button>
+                `).join('');
+                if (colorIndicator) colorIndicator.style.backgroundColor = getActiveColor();
+                if (colorCustomDot) colorCustomDot.style.backgroundColor = getActiveColor();
+                colorPicker.value = getActiveColor();
+                updatePreview();
+            };
+
+            const applySelectedColor = (color, isReset = false) => {
+                restoreEditorSelection();
+                const sel = window.getSelection();
+                const hasSelection = sel && sel.rangeCount > 0 && !sel.isCollapsed && textEdit.contains(sel.anchorNode);
+
+                if (colorMode === 'text') {
+                    const targetColor = isReset ? window.getComputedStyle(textEdit).color : color;
+                    try { document.execCommand('styleWithCSS', false, true); } catch (_) {}
+                    if (hasSelection) {
+                        document.execCommand('foreColor', false, targetColor);
+                    } else if (sel && sel.rangeCount > 0 && textEdit.contains(sel.anchorNode)) {
+                        document.execCommand('insertHTML', false, `<span style="color: ${targetColor};">&#8203;</span>`);
+                    } else {
+                        textEdit.insertAdjacentHTML('beforeend', `<span style="color: ${targetColor};">&#8203;</span>`);
+                    }
+                    if (!isReset) setActiveColor(color);
+                } else {
+                    const targetBg = isReset ? 'transparent' : color;
+                    try { document.execCommand('styleWithCSS', false, true); } catch (_) {}
+                    if (hasSelection) {
+                        if (!document.execCommand('hiliteColor', false, targetBg)) {
+                            document.execCommand('backColor', false, targetBg);
+                        }
+                    } else if (sel && sel.rangeCount > 0 && textEdit.contains(sel.anchorNode)) {
+                        document.execCommand('insertHTML', false, `<span style="background-color: ${targetBg};">&#8203;</span>`);
+                    }
+                    if (!isReset) setActiveColor(color);
+                }
+
+                saveEditorSelection();
+                persistNote();
+                renderSwatches();
+            };
+
+            renderSwatches();
+
+            colorTrigger.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                saveEditorSelection();
+            });
+
+            colorTrigger.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (tablePopover) tablePopover.classList.add('hidden');
+                if (stickyPopover) stickyPopover.classList.add('hidden');
+                colorPopover.classList.toggle('hidden');
+                if (!colorPopover.classList.contains('hidden')) {
+                    renderSwatches();
+                }
+            });
+
+            colorPopover.addEventListener('click', (e) => {
+                e.stopPropagation();
+            });
+
+            colorPopover.querySelectorAll('.color-grid-tab').forEach(tab => {
+                tab.addEventListener('mousedown', (e) => e.preventDefault());
+                tab.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    colorMode = tab.getAttribute('data-mode') || 'text';
+                    colorPopover.querySelectorAll('.color-grid-tab').forEach(t => t.classList.toggle('active', t === tab));
+                    renderSwatches();
+                });
+            });
+
+            colorSwatches.addEventListener('mouseover', (e) => {
+                const swatch = e.target.closest('.color-grid-swatch');
+                if (!swatch) return;
+                updatePreview(`${swatch.getAttribute('data-name')} · ${swatch.getAttribute('data-color')}`);
+            });
+
+            colorSwatches.addEventListener('mouseleave', () => updatePreview());
+
+            colorSwatches.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+            });
+
+            colorSwatches.addEventListener('click', (e) => {
+                const swatch = e.target.closest('.color-grid-swatch');
+                if (!swatch) return;
+                e.stopPropagation();
+                const hex = swatch.getAttribute('data-color');
+                applySelectedColor(hex);
+                colorPopover.classList.add('hidden');
+            });
+
+            if (colorResetBtn) {
+                colorResetBtn.addEventListener('mousedown', (e) => e.preventDefault());
+                colorResetBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    applySelectedColor('', true);
+                    colorPopover.classList.add('hidden');
+                });
+            }
+
+            colorPicker.addEventListener('mousedown', () => {
+                saveEditorSelection();
+            });
             colorPicker.addEventListener('input', (e) => {
-                applySelectedColor(e.target.value);
+                const hex = e.target.value;
+                updatePreview(`Custom · ${hex}`);
+                applySelectedColor(hex);
             });
             colorPicker.addEventListener('change', (e) => {
-                applySelectedColor(e.target.value);
+                const hex = e.target.value;
+                applySelectedColor(hex);
+                colorPopover.classList.add('hidden');
+            });
+
+            document.addEventListener('click', (e) => {
+                if (!colorPopover.contains(e.target) && !colorTrigger.contains(e.target)) {
+                    colorPopover.classList.add('hidden');
+                }
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && !colorPopover.classList.contains('hidden')) {
+                    colorPopover.classList.add('hidden');
+                    restoreEditorSelection();
+                }
             });
         }
 
@@ -968,6 +1418,7 @@ class Editor {
 
         // Double click to write notes anywhere on the sheet
         textEdit.addEventListener('dblclick', (e) => {
+            if (e.target.closest('.note-checklist-item, .note-table')) return;
             const selection = window.getSelection().toString().trim();
             if (selection === '') {
                 const rect = textEdit.getBoundingClientRect();
@@ -1025,8 +1476,9 @@ class Editor {
             }
         });
 
-        // Floating Action Context Menu for Sticky Notes and Images
+        // Floating Action Context Menu for Sticky Notes, Images, and Tables
         let activeSelectedElement = null;
+        let activeTableCell = null;
         const floatingToolbar = document.getElementById('element-floating-toolbar');
         
         const showFloatingToolbar = (el, type) => {
@@ -1064,6 +1516,142 @@ class Editor {
                         <i data-lucide="trash-2" style="width: 12px; height: 12px;"></i>Delete Image
                     </button>
                 `;
+            } else if (type === 'table') {
+                floatingToolbar.innerHTML = `
+                    <button class="btn btn-secondary btn-sm" id="btn-table-add-row" title="Add Row Below" style="padding: 2px 8px; font-size: 0.7rem; display: flex; align-items: center; gap: 4px;">
+                        <i data-lucide="plus" style="width: 12px; height: 12px;"></i>Row
+                    </button>
+                    <button class="btn btn-secondary btn-sm" id="btn-table-add-col" title="Add Column Right" style="padding: 2px 8px; font-size: 0.7rem; display: flex; align-items: center; gap: 4px;">
+                        <i data-lucide="plus" style="width: 12px; height: 12px;"></i>Col
+                    </button>
+                    <div style="width: 1px; height: 16px; background-color: var(--border-color); margin: 0 2px;"></div>
+                    <button class="btn btn-secondary btn-sm" id="btn-table-del-row" title="Delete Current Row" style="padding: 2px 8px; font-size: 0.7rem; display: flex; align-items: center; gap: 4px;">
+                        <i data-lucide="minus" style="width: 12px; height: 12px;"></i>Row
+                    </button>
+                    <button class="btn btn-secondary btn-sm" id="btn-table-del-col" title="Delete Current Column" style="padding: 2px 8px; font-size: 0.7rem; display: flex; align-items: center; gap: 4px;">
+                        <i data-lucide="minus" style="width: 12px; height: 12px;"></i>Col
+                    </button>
+                    <div style="width: 1px; height: 16px; background-color: var(--border-color); margin: 0 2px;"></div>
+                    <button class="btn btn-secondary btn-sm" id="btn-element-delete" title="Delete Table" style="color: var(--color-accent); border-color: var(--color-accent); padding: 2px 6px; font-size: 0.7rem; display: flex; align-items: center; gap: 4px;">
+                        <i data-lucide="trash-2" style="width: 12px; height: 12px;"></i>Delete
+                    </button>
+                `;
+
+                const addRowBtn = floatingToolbar.querySelector('#btn-table-add-row');
+                const addColBtn = floatingToolbar.querySelector('#btn-table-add-col');
+                const delRowBtn = floatingToolbar.querySelector('#btn-table-del-row');
+                const delColBtn = floatingToolbar.querySelector('#btn-table-del-col');
+
+                if (addRowBtn) {
+                    addRowBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const table = activeSelectedElement;
+                        if (!table) return;
+                        const currentRow = (activeTableCell && table.contains(activeTableCell)) ? activeTableCell.closest('tr') : table.rows[table.rows.length - 1];
+                        const colCount = currentRow ? currentRow.cells.length : (table.rows[0] ? table.rows[0].cells.length : 1);
+                        const newRow = document.createElement('tr');
+                        for (let i = 0; i < colCount; i++) {
+                            const td = document.createElement('td');
+                            td.innerHTML = '<br>';
+                            newRow.appendChild(td);
+                        }
+                        if (currentRow && currentRow.parentElement.tagName === 'THEAD') {
+                            let tbody = table.querySelector('tbody');
+                            if (!tbody) {
+                                tbody = document.createElement('tbody');
+                                table.appendChild(tbody);
+                            }
+                            tbody.insertBefore(newRow, tbody.firstChild);
+                        } else if (currentRow) {
+                            currentRow.after(newRow);
+                        } else {
+                            let tbody = table.querySelector('tbody');
+                            if (!tbody) {
+                                tbody = document.createElement('tbody');
+                                table.appendChild(tbody);
+                            }
+                            tbody.appendChild(newRow);
+                        }
+                        activeTableCell = newRow.cells[0] || activeTableCell;
+                        persistNote();
+                        showFloatingToolbar(table, 'table');
+                    });
+                }
+
+                if (addColBtn) {
+                    addColBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const table = activeSelectedElement;
+                        if (!table) return;
+                        const colIdx = (activeTableCell && table.contains(activeTableCell)) ? activeTableCell.cellIndex : (table.rows[0] ? table.rows[0].cells.length - 1 : 0);
+                        Array.from(table.rows).forEach(row => {
+                            const isHeader = row.parentElement && row.parentElement.tagName === 'THEAD';
+                            const cell = document.createElement(isHeader ? 'th' : 'td');
+                            cell.innerHTML = isHeader ? `Header ${colIdx + 2}` : '<br>';
+                            const refCell = row.cells[colIdx];
+                            if (refCell) {
+                                refCell.after(cell);
+                            } else {
+                                row.appendChild(cell);
+                            }
+                        });
+                        persistNote();
+                        showFloatingToolbar(table, 'table');
+                    });
+                }
+
+                if (delRowBtn) {
+                    delRowBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const table = activeSelectedElement;
+                        if (!table) return;
+                        if (table.rows.length <= 1) {
+                            table.remove();
+                            floatingToolbar.classList.add('hidden');
+                            activeTableCell = null;
+                            persistNote();
+                            return;
+                        }
+                        const currentRow = (activeTableCell && table.contains(activeTableCell)) ? activeTableCell.closest('tr') : table.rows[table.rows.length - 1];
+                        if (currentRow) {
+                            const section = currentRow.parentElement;
+                            const fallbackRow = currentRow.previousElementSibling || currentRow.nextElementSibling;
+                            currentRow.remove();
+                            if (section && section.tagName === 'TBODY' && section.rows.length === 0) {
+                                section.remove();
+                            }
+                            activeTableCell = (fallbackRow && fallbackRow.cells[0]) || (table.rows[0] && table.rows[0].cells[0]) || null;
+                        }
+                        persistNote();
+                        showFloatingToolbar(table, 'table');
+                    });
+                }
+
+                if (delColBtn) {
+                    delColBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const table = activeSelectedElement;
+                        if (!table) return;
+                        const refRow = (activeTableCell && table.contains(activeTableCell)) ? activeTableCell.closest('tr') : table.rows[0];
+                        if (!refRow || refRow.cells.length <= 1) {
+                            table.remove();
+                            floatingToolbar.classList.add('hidden');
+                            activeTableCell = null;
+                            persistNote();
+                            return;
+                        }
+                        const colIdx = (activeTableCell && table.contains(activeTableCell)) ? activeTableCell.cellIndex : refRow.cells.length - 1;
+                        Array.from(table.rows).forEach(row => {
+                            if (row.cells[colIdx]) {
+                                row.cells[colIdx].remove();
+                            }
+                        });
+                        const nextCell = refRow.cells[Math.min(colIdx, refRow.cells.length - 1)] || null;
+                        activeTableCell = nextCell;
+                        persistNote();
+                        showFloatingToolbar(table, 'table');
+                    });
+                }
             }
             
             lucide.createIcons();
@@ -1075,6 +1663,7 @@ class Editor {
                     e.stopPropagation();
                     activeSelectedElement.remove();
                     floatingToolbar.classList.add('hidden');
+                    activeTableCell = null;
                     
                     note.content = textEdit.innerHTML;
                     note.lastEdited = new Date().toISOString();
@@ -1082,8 +1671,10 @@ class Editor {
                 });
             }
             
-            // Position above the selected item
+            // Position above the selected item (or below if near the top bar)
             floatingToolbar.classList.remove('hidden');
+            floatingToolbar.style.left = '0px';
+            floatingToolbar.style.top = '0px';
             const rect = el.getBoundingClientRect();
             const tbRect = floatingToolbar.getBoundingClientRect();
             
@@ -1092,7 +1683,42 @@ class Editor {
             
             // Keep in browser boundaries
             x = Math.max(10, Math.min(x, window.innerWidth - tbRect.width - 10));
-            y = Math.max(10, y);
+            if (type === 'table') {
+                const stickyToolbar = document.querySelector('#notes-panel .note-editor-toolbar');
+                const minY = stickyToolbar ? stickyToolbar.getBoundingClientRect().bottom + 6 : 10;
+                if (y < minY) {
+                    y = rect.bottom + 8;
+                }
+                const maxY = Math.max(minY, window.innerHeight - tbRect.height - 10);
+                if (y > maxY) {
+                    y = maxY;
+                }
+            } else {
+                y = Math.max(10, Math.min(y, Math.max(10, window.innerHeight - tbRect.height - 10)));
+            }
+
+            // Note: HTMLElement.offsetParent is always null for position: fixed elements,
+            // so find the actual containing block (e.g. #notes-panel transformed by animation).
+            let containingBlock = floatingToolbar.parentElement;
+            while (containingBlock && containingBlock !== document.body && containingBlock !== document.documentElement) {
+                const style = window.getComputedStyle(containingBlock);
+                if (
+                    (style.transform && style.transform !== 'none') ||
+                    (style.perspective && style.perspective !== 'none') ||
+                    (style.filter && style.filter !== 'none') ||
+                    (style.backdropFilter && style.backdropFilter !== 'none') ||
+                    (style.contain && /paint|layout|strict|content/.test(style.contain)) ||
+                    (style.willChange && /transform|perspective|filter/.test(style.willChange))
+                ) {
+                    break;
+                }
+                containingBlock = containingBlock.parentElement;
+            }
+            if (containingBlock && containingBlock !== document.body && containingBlock !== document.documentElement) {
+                const cbRect = containingBlock.getBoundingClientRect();
+                x -= cbRect.left + containingBlock.clientLeft;
+                y -= cbRect.top + containingBlock.clientTop;
+            }
             
             floatingToolbar.style.left = `${x}px`;
             floatingToolbar.style.top = `${y}px`;
@@ -1102,15 +1728,79 @@ class Editor {
         textEdit.addEventListener('click', (e) => {
             const sticky = e.target.closest('.embedded-sticky-note');
             const imgContainer = e.target.closest('.resizable-image-container');
+            const table = e.target.closest('.note-table') || e.target.closest('table');
             
             if (sticky) {
                 e.stopPropagation();
+                activeTableCell = null;
                 showFloatingToolbar(sticky, 'sticky');
             } else if (imgContainer) {
                 e.stopPropagation();
+                activeTableCell = null;
                 showFloatingToolbar(imgContainer, 'image');
+            } else if (table) {
+                e.stopPropagation();
+                activeTableCell = e.target.closest('td, th');
+                showFloatingToolbar(table, 'table');
             } else {
+                activeTableCell = null;
                 if (floatingToolbar) floatingToolbar.classList.add('hidden');
+            }
+        });
+
+        // Tab through table cells; Tab on the last cell adds a new row
+        textEdit.addEventListener('keydown', (e) => {
+            if (e.key !== 'Tab') return;
+            const sel = window.getSelection();
+            if (!sel || sel.rangeCount === 0) return;
+            const anchorEl = sel.anchorNode.nodeType === Node.ELEMENT_NODE ? sel.anchorNode : sel.anchorNode.parentElement;
+            const cell = anchorEl ? anchorEl.closest('td, th') : null;
+            const table = cell ? (cell.closest('.note-table') || cell.closest('table')) : null;
+            if (!cell || !table || !textEdit.contains(table)) return;
+
+            e.preventDefault();
+            const allCells = Array.from(table.querySelectorAll('th, td'));
+            const idx = allCells.indexOf(cell);
+            if (idx === -1) return;
+
+            let targetCell = null;
+            if (e.shiftKey) {
+                targetCell = allCells[idx - 1] || null;
+            } else if (idx < allCells.length - 1) {
+                targetCell = allCells[idx + 1];
+            } else {
+                const lastRow = cell.closest('tr') || table.rows[table.rows.length - 1];
+                const colCount = lastRow ? lastRow.cells.length : 1;
+                const newRow = document.createElement('tr');
+                for (let i = 0; i < colCount; i++) {
+                    const td = document.createElement('td');
+                    td.innerHTML = '<br>';
+                    newRow.appendChild(td);
+                }
+                if (lastRow && lastRow.parentElement && lastRow.parentElement.tagName === 'THEAD') {
+                    let tbody = table.querySelector('tbody');
+                    if (!tbody) {
+                        tbody = document.createElement('tbody');
+                        table.appendChild(tbody);
+                    }
+                    tbody.insertBefore(newRow, tbody.firstChild);
+                } else if (lastRow) {
+                    lastRow.after(newRow);
+                } else {
+                    table.appendChild(newRow);
+                }
+                targetCell = newRow.cells[0] || null;
+                persistNote();
+            }
+
+            if (targetCell) {
+                activeTableCell = targetCell;
+                const r = document.createRange();
+                r.selectNodeContents(targetCell);
+                r.collapse(true);
+                sel.removeAllRanges();
+                sel.addRange(r);
+                showFloatingToolbar(table, 'table');
             }
         });
         
@@ -1286,294 +1976,5 @@ class Editor {
                 });
             }
         });
-    }
-
-    openAIFlashcardsModal(note) {
-        let modalBackdrop = document.getElementById('ai-flashcards-modal-backdrop');
-        if (!modalBackdrop) {
-            modalBackdrop = document.createElement('div');
-            modalBackdrop.id = 'ai-flashcards-modal-backdrop';
-            modalBackdrop.className = 'modal-backdrop';
-            modalBackdrop.style.cssText = 'position: fixed; top:0; left:0; width:100%; height:100%; z-index:9999; background:rgba(0,0,0,0.6); display:flex; align-items:center; justify-content:center; backdrop-filter:blur(4px);';
-            document.body.appendChild(modalBackdrop);
-        }
-
-        modalBackdrop.innerHTML = `
-            <div class="modal" style="position:relative; width:520px; max-width:92%; background:var(--bg-container); border:1px solid var(--border-color); border-radius:16px; padding:24px; box-shadow:var(--shadow-lg);">
-                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); padding-bottom:12px; margin-bottom:16px;">
-                    <h3 style="font-weight:800; color:var(--text-main); font-size:1.1rem; display:flex; align-items:center; gap:8px;">
-                        <i data-lucide="zap" style="color:var(--color-primary);"></i> AI Flashcards: ${note.title}
-                    </h3>
-                    <button class="modal-close" onclick="document.getElementById('ai-flashcards-modal-backdrop').remove()"><i data-lucide="x"></i></button>
-                </div>
-                <div id="ai-flashcard-body-content">
-                    <!-- Cards or Loader injected here -->
-                </div>
-            </div>
-        `;
-        lucide.createIcons();
-        modalBackdrop.classList.remove('hidden');
-
-        const bodyContainer = document.getElementById('ai-flashcard-body-content');
-        this.renderFlashcardDeckView(note, bodyContainer);
-    }
-
-    renderFlashcardDeckView(note, container) {
-        if (!note.flashcards || note.flashcards.length === 0) {
-            container.innerHTML = `
-                <div style="text-align:center; padding:30px 10px;">
-                    <i data-lucide="sparkles" style="width:40px; height:40px; color:var(--color-primary); margin-bottom:12px;"></i>
-                    <h4 style="font-weight:700; color:var(--text-main); margin-bottom:6px;">No AI Flashcards Generated Yet</h4>
-                    <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:20px;">Analyze this topic notes and create high-yield Q&A flashcards for exam preparation.</p>
-                    <button id="btn-generate-ai-cards-action" class="btn btn-primary" style="margin:0 auto; padding:10px 20px; font-weight:700;">
-                        <i data-lucide="zap"></i> Generate Topic Flashcards
-                    </button>
-                </div>
-            `;
-            lucide.createIcons();
-            const genBtn = container.querySelector('#btn-generate-ai-cards-action');
-            if (genBtn) {
-                genBtn.addEventListener('click', () => this.generateFlashcardsWithAI(note, container));
-            }
-            return;
-        }
-
-        let currentIndex = 0;
-        let isFlipped = false;
-
-        const updateCardView = () => {
-            const currentCard = note.flashcards[currentIndex];
-            container.innerHTML = `
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; font-size:0.8rem; font-weight:700; color:var(--text-muted);">
-                    <span>CARD ${currentIndex + 1} OF ${note.flashcards.length}</span>
-                    <button id="btn-re-generate-cards" style="background:transparent; border:none; color:var(--color-primary); cursor:pointer; font-size:0.8rem; font-weight:600; display:flex; align-items:center; gap:4px;">
-                        <i data-lucide="refresh-cw" style="width:12px; height:12px;"></i> Regenerate
-                    </button>
-                </div>
-                <div id="ai-flip-card" style="min-height:180px; padding:24px; background:var(--bg-card); border:1px solid var(--border-color); border-radius:12px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; cursor:pointer; transition:all 0.3s ease; box-shadow:var(--shadow-sm);">
-                    <div style="font-size:0.75rem; font-weight:700; text-transform:uppercase; color:var(--color-primary); margin-bottom:8px;">
-                        ${isFlipped ? 'ANSWER' : 'QUESTION'} (Click to Flip)
-                    </div>
-                    <div style="font-size:1rem; font-weight:600; color:var(--text-main); line-height:1.5;">
-                        ${isFlipped ? currentCard.answer : currentCard.question}
-                    </div>
-                </div>
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-top:16px;">
-                    <button id="btn-prev-card" class="btn btn-secondary" ${currentIndex === 0 ? 'disabled style="opacity:0.5;"' : ''}>Previous</button>
-                    <button id="btn-flip-card" class="btn btn-primary">Flip Card</button>
-                    <button id="btn-next-card" class="btn btn-secondary" ${currentIndex === note.flashcards.length - 1 ? 'disabled style="opacity:0.5;"' : ''}>Next</button>
-                </div>
-            `;
-            lucide.createIcons();
-
-            const cardBox = container.querySelector('#ai-flip-card');
-            const flipBtn = container.querySelector('#btn-flip-card');
-            const prevBtn = container.querySelector('#btn-prev-card');
-            const nextBtn = container.querySelector('#btn-next-card');
-            const regenBtn = container.querySelector('#btn-re-generate-cards');
-
-            const toggleFlip = () => {
-                isFlipped = !isFlipped;
-                updateCardView();
-            };
-
-            if (cardBox) cardBox.addEventListener('click', toggleFlip);
-            if (flipBtn) flipBtn.addEventListener('click', toggleFlip);
-
-            if (prevBtn && currentIndex > 0) {
-                prevBtn.addEventListener('click', () => {
-                    currentIndex--;
-                    isFlipped = false;
-                    updateCardView();
-                });
-            }
-
-            if (nextBtn && currentIndex < note.flashcards.length - 1) {
-                nextBtn.addEventListener('click', () => {
-                    currentIndex++;
-                    isFlipped = false;
-                    updateCardView();
-                });
-            }
-
-            if (regenBtn) {
-                regenBtn.addEventListener('click', () => this.generateFlashcardsWithAI(note, container));
-            }
-        };
-
-        updateCardView();
-    }
-
-    async generateFlashcardsWithAI(note, container) {
-        container.innerHTML = `
-            <div style="text-align:center; padding:40px 10px;">
-                <i data-lucide="loader" class="icon-spin" style="width:36px; height:36px; color:var(--color-primary); margin-bottom:12px;"></i>
-                <h4 style="font-weight:700; color:var(--text-main); margin-bottom:4px;">Generating flashcards...</h4>
-                <p style="font-size:0.8rem; color:var(--text-muted);">Extracting high-yield exam concepts for "${note.title}"</p>
-            </div>
-        `;
-        lucide.createIcons();
-
-        try {
-            const API_BASE = (window.location.protocol === 'file:' || window.location.port === '8000' || window.location.port === '8001' || window.location.port === '8002') ? 'http://localhost:3008' : '';
-            const plainTextNotes = note.content.replace(/<[^>]+>/g, ' ').substring(0, 1200);
-            
-            const response = await fetch(API_BASE + '/api/chat', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    messages: [{
-                        role: 'user',
-                        parts: [{ text: `Generate 5 high-yield exam study flashcards for topic: "${note.title}". Topic Context: ${plainTextNotes}. Return ONLY a raw JSON array of objects with "question" and "answer" keys. No code block quotes or markdown wrappers.` }]
-                    }],
-                    stream: false
-                })
-            });
-
-            if (!response.ok) throw new Error('AI Server offline');
-            const data = await response.json();
-            let text = data.text || '';
-            text = text.replace(/```json/g, '').replace(/```/g, '').trim();
-            
-            const parsed = JSON.parse(text);
-            if (Array.isArray(parsed) && parsed.length > 0) {
-                note.flashcards = parsed;
-                this.app.saveToLocalStorage();
-                this.renderFlashcardDeckView(note, container);
-            } else {
-                throw new Error('Invalid flashcard array');
-            }
-        } catch (err) {
-            console.error('Flashcard AI generation error:', err);
-            note.flashcards = [
-                { question: `What is the primary concept of ${note.title}?`, answer: `Core principle: ${note.title} organizes key technical logic efficiently.` },
-                { question: `Why is ${note.title} important in exams?`, answer: `It tests fundamental algorithmic efficiency and implementation details.` },
-                { question: `What is a key optimization technique for ${note.title}?`, answer: `Reducing memory allocations and using optimal data structures.` }
-            ];
-            this.app.saveToLocalStorage();
-            this.renderFlashcardDeckView(note, container);
-        }
-    }
-
-    openAICheatsheetModal(note) {
-        let modalBackdrop = document.getElementById('ai-cheatsheet-modal-backdrop');
-        if (!modalBackdrop) {
-            modalBackdrop = document.createElement('div');
-            modalBackdrop.id = 'ai-cheatsheet-modal-backdrop';
-            modalBackdrop.className = 'modal-backdrop';
-            modalBackdrop.style.cssText = 'position: fixed; top:0; left:0; width:100%; height:100%; z-index:9999; background:rgba(0,0,0,0.6); display:flex; align-items:center; justify-content:center; backdrop-filter:blur(4px);';
-            document.body.appendChild(modalBackdrop);
-        }
-
-        modalBackdrop.innerHTML = `
-            <div class="modal" style="position:relative; width:600px; max-width:92%; background:var(--bg-container); border:1px solid var(--border-color); border-radius:16px; padding:24px; box-shadow:var(--shadow-lg);">
-                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); padding-bottom:12px; margin-bottom:16px;">
-                    <h3 style="font-weight:800; color:var(--text-main); font-size:1.1rem; display:flex; align-items:center; gap:8px;">
-                        <i data-lucide="file-text" style="color:var(--color-accent);"></i> AI Cheat-Sheet: ${note.title}
-                    </h3>
-                    <button class="modal-close" onclick="document.getElementById('ai-cheatsheet-modal-backdrop').remove()"><i data-lucide="x"></i></button>
-                </div>
-                <div id="ai-cheatsheet-body-content" style="max-height:480px; overflow-y:auto;">
-                    <!-- Content injected dynamically -->
-                </div>
-            </div>
-        `;
-        lucide.createIcons();
-        modalBackdrop.classList.remove('hidden');
-
-        const bodyContainer = document.getElementById('ai-cheatsheet-body-content');
-        this.renderCheatsheetView(note, bodyContainer);
-    }
-
-    renderCheatsheetView(note, container) {
-        if (!note.cheatsheetText) {
-            container.innerHTML = `
-                <div style="text-align:center; padding:30px 10px;">
-                    <i data-lucide="sparkles" style="width:40px; height:40px; color:var(--color-accent); margin-bottom:12px;"></i>
-                    <h4 style="font-weight:700; color:var(--text-main); margin-bottom:6px;">No AI Cheat-Sheet Generated Yet</h4>
-                    <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:20px;">Generate a quick 1-page formula & summary cheat-sheet for revision.</p>
-                    <button id="btn-generate-ai-cs-action" class="btn btn-primary" style="margin:0 auto; padding:10px 20px; font-weight:700; background:var(--color-accent); border:none;">
-                        <i data-lucide="file-text"></i> Generate Topic Cheat-Sheet
-                    </button>
-                </div>
-            `;
-            lucide.createIcons();
-            const genBtn = container.querySelector('#btn-generate-ai-cs-action');
-            if (genBtn) {
-                genBtn.addEventListener('click', () => this.generateCheatsheetWithAI(note, container));
-            }
-            return;
-        }
-
-        container.innerHTML = `
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-                <span style="font-size:0.75rem; font-weight:700; color:var(--text-muted);">SAVED REVISION CHEAT-SHEET</span>
-                <div style="display:flex; gap:8px;">
-                    <button id="btn-copy-cs-text" class="btn btn-secondary btn-sm"><i data-lucide="copy" style="width:12px; height:12px;"></i> Copy</button>
-                    <button id="btn-regen-cs-text" class="btn btn-secondary btn-sm"><i data-lucide="refresh-cw" style="width:12px; height:12px;"></i> Regenerate</button>
-                </div>
-            </div>
-            <div style="padding:16px; background:var(--bg-card); border:1px solid var(--border-color); border-radius:8px; font-size:0.88rem; color:var(--text-main); line-height:1.6; white-space:pre-wrap; font-family:var(--font-mono);">
-${note.cheatsheetText}
-            </div>
-        `;
-        lucide.createIcons();
-
-        const copyBtn = container.querySelector('#btn-copy-cs-text');
-        const regenBtn = container.querySelector('#btn-regen-cs-text');
-
-        if (copyBtn) {
-            copyBtn.addEventListener('click', () => {
-                navigator.clipboard.writeText(note.cheatsheetText).then(() => {
-                    copyBtn.innerText = 'Copied!';
-                    setTimeout(() => { copyBtn.innerHTML = '<i data-lucide="copy" style="width:12px; height:12px;"></i> Copy'; lucide.createIcons(); }, 2000);
-                });
-            });
-        }
-
-        if (regenBtn) {
-            regenBtn.addEventListener('click', () => this.generateCheatsheetWithAI(note, container));
-        }
-    }
-
-    async generateCheatsheetWithAI(note, container) {
-        container.innerHTML = `
-            <div style="text-align:center; padding:40px 10px;">
-                <i data-lucide="loader" class="icon-spin" style="width:36px; height:36px; color:var(--color-accent); margin-bottom:12px;"></i>
-                <h4 style="font-weight:700; color:var(--text-main); margin-bottom:4px;">Compiling your Cheat-Sheet...</h4>
-                <p style="font-size:0.8rem; color:var(--text-muted);">Condensing key formulas and concepts for "${note.title}"</p>
-            </div>
-        `;
-        lucide.createIcons();
-
-        try {
-            const API_BASE = (window.location.protocol === 'file:' || window.location.port === '8000' || window.location.port === '8001' || window.location.port === '8002') ? 'http://localhost:3008' : '';
-            const plainTextNotes = note.content.replace(/<[^>]+>/g, ' ').substring(0, 1200);
-
-            const response = await fetch(API_BASE + '/api/chat', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    messages: [{
-                        role: 'user',
-                        parts: [{ text: `Create a concise 1-page revision Cheat-Sheet for topic: "${note.title}". Topic Context: ${plainTextNotes}. Include key definitions, formulas/code snippets, and top exam tips.` }]
-                    }],
-                    stream: false
-                })
-            });
-
-            if (!response.ok) throw new Error('AI Server offline');
-            const data = await response.json();
-            const csText = data.text || `Cheatsheet for ${note.title}:\n\n1. Overview: Core concepts and definitions.\n2. Key Formulas / Code: See notes.\n3. Exam Tip: Focus on edge cases.`;
-
-            note.cheatsheetText = csText;
-            this.app.saveToLocalStorage();
-            this.renderCheatsheetView(note, container);
-        } catch (err) {
-            console.error('Cheatsheet AI generation error:', err);
-            note.cheatsheetText = `# ${note.title} - Revision Cheat Sheet\n\n- Key Definition: Fundamental logic for ${note.title}.\n- Main Formula / Logic: Ensure optimal efficiency.\n- Exam Focus: Edge cases and time complexity.`;
-            this.app.saveToLocalStorage();
-            this.renderCheatsheetView(note, container);
-        }
     }
 }

@@ -5826,6 +5826,286 @@ body.theme-dark #notes-panel .template-sticky {
 
 #notes-panel.active {
     display: flex !important;
+    overflow: visible !important;
+}
+
+/* Keep Pravio Notes toolbars sticky while preserving full document height */
+#notes-panel.active .app-shell,
+#notes-panel.active .main-hub,
+#notes-panel.active .viewport,
+#notes-panel.active .note-page-container {
+    overflow: visible !important;
+}
+
+#notes-panel.active .note-editor-toolbar {
+    position: sticky;
+    top: 65px;
+    z-index: 50;
+    background-color: var(--bg-card);
+    border-top-left-radius: var(--radius-lg);
+    border-top-right-radius: var(--radius-lg);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+#notes-panel.active .template-bar {
+    position: relative;
+    z-index: 2;
+    border-top-left-radius: var(--radius-lg);
+    border-top-right-radius: var(--radius-lg);
+}
+
+#notes-panel.active .formatting-bar {
+    position: relative;
+    z-index: 1;
+}
+
+body.theme-dark #notes-panel.active .note-editor-toolbar,
+body.theme-dark #notes-panel.active .formatting-bar {
+    background-color: #110e24 !important;
+}
+
+/* Interactive Color Palette Popover */
+#notes-panel .color-grid-popover {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    margin-top: 6px;
+    width: 236px;
+    padding: 10px;
+    background-color: var(--bg-sidebar);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+    z-index: 120;
+}
+
+#notes-panel .color-grid-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    margin-bottom: 10px;
+    padding: 3px;
+    background-color: var(--bg-input);
+    border-radius: var(--radius-sm);
+}
+
+#notes-panel .color-grid-tab {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 5px 8px;
+    border-radius: calc(var(--radius-sm) - 2px);
+    cursor: pointer;
+    transition: background-color 0.15s, color 0.15s;
+}
+
+#notes-panel .color-grid-tab.active {
+    background-color: var(--bg-sidebar);
+    color: var(--color-primary);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+#notes-panel .color-grid-swatches {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 5px;
+}
+
+#notes-panel .color-grid-swatch {
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 1px solid rgba(15, 23, 42, 0.18);
+    border-radius: 5px;
+    cursor: pointer;
+    transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+}
+
+#notes-panel .color-grid-swatch:hover {
+    transform: scale(1.18);
+    z-index: 2;
+    position: relative;
+    border-color: var(--color-primary);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+#notes-panel .color-grid-swatch.active {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 1px;
+}
+
+#notes-panel .color-grid-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border-color);
+}
+
+#notes-panel .color-grid-reset {
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-input);
+    color: var(--text-main);
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: border-color 0.15s, color 0.15s;
+}
+
+#notes-panel .color-grid-reset:hover {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+}
+
+#notes-panel .color-grid-custom {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-input);
+    color: var(--text-main);
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    overflow: hidden;
+    transition: border-color 0.15s;
+}
+
+#notes-panel .color-grid-custom:hover {
+    border-color: var(--color-primary);
+}
+
+#notes-panel .color-grid-custom-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 1px solid rgba(15, 23, 42, 0.2);
+    background-color: #6366f1;
+    flex-shrink: 0;
+}
+
+#notes-panel .color-grid-custom input[type="color"] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+    border: none;
+    padding: 0;
+}
+
+#notes-panel .color-grid-preview {
+    margin-top: 8px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-align: center;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+
+/* Table Picker Popover & Inserted Note Tables */
+#notes-panel .table-grid-popover {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    margin-top: 6px;
+    padding: 10px;
+    background-color: var(--bg-sidebar);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+    z-index: 120;
+}
+
+#notes-panel .table-grid-cells {
+    display: grid;
+    grid-template-columns: repeat(6, 18px);
+    gap: 4px;
+}
+
+#notes-panel .table-grid-cell {
+    width: 18px;
+    height: 18px;
+    border: 1px solid var(--border-color);
+    border-radius: 3px;
+    background-color: var(--bg-input);
+    cursor: pointer;
+    transition: background-color 0.1s, border-color 0.1s;
+}
+
+#notes-panel .table-grid-cell.active {
+    background-color: var(--color-primary-glow);
+    border-color: var(--color-primary);
+}
+
+#notes-panel .table-grid-label {
+    margin-top: 8px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-align: center;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+
+#notes-panel .note-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 14px 0;
+    font-size: 0.92em;
+}
+
+#notes-panel .note-table th,
+#notes-panel .note-table td {
+    border: 1px solid rgba(100, 116, 139, 0.35);
+    padding: 8px 12px;
+    text-align: left;
+    min-width: 60px;
+    vertical-align: top;
+}
+
+#notes-panel .note-table th {
+    background-color: rgba(99, 102, 241, 0.1);
+    color: inherit;
+    font-weight: 700;
+}
+
+/* Interactive Note Checklist / To-Do List */
+#notes-panel .note-checklist-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 6px 0;
+    line-height: 1.5;
+}
+
+#notes-panel .note-checklist-checkbox {
+    width: 16px;
+    height: 16px;
+    margin-top: 4px;
+    flex-shrink: 0;
+    cursor: pointer;
+    accent-color: var(--color-primary);
+}
+
+#notes-panel .note-checklist-text {
+    flex: 1;
+    min-width: 20px;
+    outline: none;
+}
+
+#notes-panel .note-checklist-item.checked .note-checklist-text {
+    text-decoration: line-through;
+    opacity: 0.6;
 }
 
 /* Pravio Notes Sheet Document Paragraph Spacing & Line Height */
