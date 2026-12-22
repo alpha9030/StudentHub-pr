@@ -478,7 +478,7 @@ nav a.active {
     }
     to {
         opacity: 1;
-        transform: translateY(0);
+        transform: none;
     }
 }
 
@@ -4444,7 +4444,7 @@ body.theme-dark #notes-panel #btn-import-file:hover,
     height: 100vh;
     background-color: rgba(15, 23, 42, 0.4);
     backdrop-filter: blur(4px);
-    z-index: 1000;
+    z-index: 2000;
 
 }
 #notes-panel .modal {
@@ -4459,7 +4459,7 @@ body.theme-dark #notes-panel #btn-import-file:hover,
     border-radius: var(--radius-lg);
     border: 1px solid var(--border-color);
     box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
-    z-index: 1001;
+    z-index: 2001;
     overflow: hidden;
 
 }
@@ -4485,6 +4485,56 @@ body.theme-dark #notes-panel #btn-import-file:hover,
     cursor: pointer;
 
 }
+#notes-panel .import-destination-group {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+#notes-panel .import-dest-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background-color: var(--bg-input);
+    cursor: pointer;
+    transition: border-color 0.15s, background-color 0.15s;
+}
+
+#notes-panel .import-dest-option.active {
+    border-color: var(--color-primary);
+    background-color: var(--color-primary-glow);
+}
+
+#notes-panel .import-dest-option input[type="radio"] {
+    margin-top: 3px;
+    accent-color: var(--color-primary);
+    cursor: pointer;
+}
+
+#notes-panel .import-dest-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+#notes-panel .import-dest-text strong {
+    font-size: 0.82rem;
+    color: var(--text-main);
+}
+
+#notes-panel .import-dest-text span {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 #notes-panel .import-dropzone {
 
     border: 2px dashed var(--color-primary-light);
@@ -4496,7 +4546,102 @@ body.theme-dark #notes-panel #btn-import-file:hover,
     display: flex;
     flex-direction: column;
     align-items: center;
+    transition: border-color 0.15s, transform 0.15s;
 
+}
+
+#notes-panel .import-dropzone.drag-over {
+    border-color: var(--color-primary);
+    transform: scale(1.01);
+}
+
+#notes-panel .imported-doc-block {
+    margin: 18px 0;
+}
+
+#notes-panel .imported-doc-divider {
+    border: none;
+    border-top: 1px dashed var(--border-color);
+    margin: 14px 0 10px;
+}
+
+#notes-panel .imported-doc-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--color-primary);
+    margin-bottom: 8px;
+}
+
+#notes-panel .imported-code-block {
+    background-color: var(--bg-input);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    overflow-x: auto;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    line-height: 1.5;
+    white-space: pre;
+    margin: 10px 0;
+}
+
+#notes-panel .imported-file-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background-color: var(--bg-input);
+    margin: 10px 0;
+}
+
+#notes-panel .imported-file-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+#notes-panel .imported-file-badge {
+    font-size: 0.65rem;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background-color: var(--color-primary-glow);
+    color: var(--color-primary);
+    flex-shrink: 0;
+}
+
+#notes-panel .imported-file-name {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--text-main);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#notes-panel .imported-file-size {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    flex-shrink: 0;
+}
+
+#notes-panel .imported-file-download {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--color-primary);
+    text-decoration: none;
+    padding: 4px 10px;
+    border: 1px solid var(--color-primary);
+    border-radius: var(--radius-sm);
+    flex-shrink: 0;
+}
+
+#notes-panel .imported-file-download:hover {
+    background-color: var(--color-primary-glow);
 }
 #notes-panel .import-processing {
 
@@ -5862,6 +6007,119 @@ body.theme-dark #notes-panel .template-sticky {
 body.theme-dark #notes-panel.active .note-editor-toolbar,
 body.theme-dark #notes-panel.active .formatting-bar {
     background-color: #110e24 !important;
+}
+
+/* Zettelkasten Note Link Popover & Link Styling */
+#notes-panel .note-link-popover {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    margin-top: 6px;
+    width: 280px;
+    padding: 10px;
+    background-color: var(--bg-sidebar);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+    z-index: 120;
+}
+
+#notes-panel .note-link-popover-header {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+}
+
+#notes-panel .note-link-search {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 6px 10px;
+    font-size: 0.8rem;
+    color: var(--text-main);
+    background-color: var(--bg-input);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    outline: none;
+    margin-bottom: 8px;
+}
+
+#notes-panel .note-link-search:focus {
+    border-color: var(--color-primary);
+}
+
+#notes-panel .note-link-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 220px;
+    overflow-y: auto;
+}
+
+#notes-panel .note-link-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    text-align: left;
+    padding: 6px 8px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background-color: transparent;
+    color: var(--text-main);
+    font-size: 0.78rem;
+    cursor: pointer;
+    transition: background-color 0.12s, border-color 0.12s;
+}
+
+#notes-panel .note-link-item:hover {
+    background-color: var(--bg-input);
+    border-color: var(--border-color);
+}
+
+#notes-panel .note-link-item.note-link-create {
+    color: var(--color-primary);
+    font-weight: 600;
+}
+
+#notes-panel .note-link-item-title {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#notes-panel .note-link-item-badge {
+    flex-shrink: 0;
+    font-size: 0.65rem;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 999px;
+    background-color: var(--color-primary-glow);
+    color: var(--color-primary);
+}
+
+#notes-panel .note-link-empty {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    padding: 8px 4px;
+    text-align: center;
+}
+
+#notes-panel .note-link {
+    color: var(--color-primary);
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 2px;
+    cursor: pointer;
+    border-radius: 3px;
+    padding: 0 2px;
+    transition: background-color 0.12s;
+}
+
+#notes-panel .note-link:hover {
+    background-color: var(--color-primary-glow);
 }
 
 /* Interactive Color Palette Popover */

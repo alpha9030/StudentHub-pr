@@ -264,6 +264,7 @@ class Editor {
                         </div>
                     </div>
                     <button class="btn btn-secondary btn-sm" id="btn-add-image" title="Insert Local Image"><i data-lucide="image"></i><span>Image</span></button>
+                    <button class="btn btn-secondary btn-sm" id="btn-note-import" title="Import document into this note"><i data-lucide="file-up"></i><span>Import</span></button>
                     <button class="btn btn-secondary btn-sm" id="btn-toggle-draw"><i data-lucide="pen-tool"></i><span>Draw</span></button>
                     <button class="btn btn-secondary btn-sm" id="btn-toggle-flow"><i data-lucide="git-commit"></i><span>Flowchart</span></button>
                     <button class="btn btn-primary btn-sm" id="btn-save-note" title="Save Note changes" style="background-color: var(--color-primary); color: white;"><i data-lucide="save"></i><span>Save</span></button>
@@ -292,15 +293,22 @@ class Editor {
                     <option value="h3">Heading 3</option>
                 </select>
 
-                <select id="format-font-size" title="Font Size" style="max-width: 75px; width: auto; padding: 4px 6px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-card); color: var(--text-main); font-size: 0.75rem; font-weight: 600; cursor: pointer; outline: none;">
-                    <option value="1">10px</option>
-                    <option value="2">12px</option>
-                    <option value="3" selected>16px</option>
-                    <option value="4">18px</option>
-                    <option value="5">24px</option>
-                    <option value="6">32px</option>
-                    <option value="7">48px</option>
-                </select>
+                <div class="font-size-control" style="position: relative; display: inline-flex; align-items: center; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-card);">
+                    <button type="button" id="format-font-size-dec" class="icon-btn" title="Decrease Font Size" style="padding: 4px 6px; border: none; border-right: 1px solid var(--border-color); border-radius: 0; font-size: 0.75rem; font-weight: 700; line-height: 1;">-</button>
+                    <input type="text" id="format-font-size" value="16" inputmode="numeric" title="Font Size (px) — type a size and press Enter" aria-label="Font Size in pixels" style="width: 34px; padding: 3px 2px; border: none; background: transparent; color: var(--text-main); font-size: 0.75rem; font-weight: 600; text-align: center; outline: none;">
+                    <button type="button" id="format-font-size-presets-btn" class="icon-btn" title="Font Size Presets" style="padding: 4px 3px; border: none; border-radius: 0; display: inline-flex; align-items: center;"><i data-lucide="chevron-down" style="width: 10px; height: 10px; opacity: 0.7;"></i></button>
+                    <button type="button" id="format-font-size-inc" class="icon-btn" title="Increase Font Size" style="padding: 4px 6px; border: none; border-left: 1px solid var(--border-color); border-radius: 0; font-size: 0.75rem; font-weight: 700; line-height: 1;">+</button>
+                    <div id="format-font-size-menu" class="hidden" style="position: absolute; top: calc(100% + 4px); left: 0; z-index: 1000; min-width: 78px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-sm); box-shadow: var(--shadow-lg); padding: 4px; display: flex; flex-direction: column; gap: 2px;">
+                        <button type="button" class="font-size-preset-opt" data-size="10" style="text-align: left; padding: 4px 8px; border: none; background: transparent; color: var(--text-main); font-size: 0.75rem; border-radius: var(--radius-sm); cursor: pointer;">10px</button>
+                        <button type="button" class="font-size-preset-opt" data-size="12" style="text-align: left; padding: 4px 8px; border: none; background: transparent; color: var(--text-main); font-size: 0.75rem; border-radius: var(--radius-sm); cursor: pointer;">12px</button>
+                        <button type="button" class="font-size-preset-opt" data-size="14" style="text-align: left; padding: 4px 8px; border: none; background: transparent; color: var(--text-main); font-size: 0.75rem; border-radius: var(--radius-sm); cursor: pointer;">14px</button>
+                        <button type="button" class="font-size-preset-opt" data-size="16" style="text-align: left; padding: 4px 8px; border: none; background: transparent; color: var(--text-main); font-size: 0.75rem; border-radius: var(--radius-sm); cursor: pointer;">16px</button>
+                        <button type="button" class="font-size-preset-opt" data-size="18" style="text-align: left; padding: 4px 8px; border: none; background: transparent; color: var(--text-main); font-size: 0.75rem; border-radius: var(--radius-sm); cursor: pointer;">18px</button>
+                        <button type="button" class="font-size-preset-opt" data-size="24" style="text-align: left; padding: 4px 8px; border: none; background: transparent; color: var(--text-main); font-size: 0.75rem; border-radius: var(--radius-sm); cursor: pointer;">24px</button>
+                        <button type="button" class="font-size-preset-opt" data-size="32" style="text-align: left; padding: 4px 8px; border: none; background: transparent; color: var(--text-main); font-size: 0.75rem; border-radius: var(--radius-sm); cursor: pointer;">32px</button>
+                        <button type="button" class="font-size-preset-opt" data-size="48" style="text-align: left; padding: 4px 8px; border: none; background: transparent; color: var(--text-main); font-size: 0.75rem; border-radius: var(--radius-sm); cursor: pointer;">48px</button>
+                    </div>
+                </div>
 
                 <div style="position: relative; display: inline-block;">
                     <button class="icon-btn color-picker-trigger" id="format-color-trigger" type="button" title="Text & Highlight Color" style="padding: 4px 8px; display: inline-flex; align-items: center; gap: 4px;">
@@ -341,7 +349,14 @@ class Editor {
                 <button class="icon-btn" id="format-align-right" title="Align Right" style="padding: 4px 8px;"><i data-lucide="align-right" style="width: 14px; height: 14px;"></i></button>
                 
                 <div style="width: 1px; height: 16px; background-color: var(--border-color); margin: 0 2px;"></div>
-                <button class="icon-btn" id="format-link-note" title="Link to another note (Zettelkasten)" style="padding: 4px 8px;"><i data-lucide="link-2" style="width: 14px; height: 14px;"></i></button>
+                <div style="position: relative; display: inline-block;">
+                    <button class="icon-btn" id="format-link-note" type="button" title="Link to another note or URL" style="padding: 4px 8px;"><i data-lucide="link-2" style="width: 14px; height: 14px;"></i></button>
+                    <div id="note-link-popover" class="hidden note-link-popover" role="dialog" aria-label="Link to Note or URL">
+                        <div class="note-link-popover-header">Link to Note or URL</div>
+                        <input type="text" id="note-link-search" class="note-link-search" placeholder="Search notes, type title, or paste URL..." autocomplete="off">
+                        <div class="note-link-list" id="note-link-list"></div>
+                    </div>
+                </div>
 
                 <div style="width: 1px; height: 16px; background-color: var(--border-color); margin: 0 2px;"></div>
 
@@ -356,6 +371,24 @@ class Editor {
                     <div id="table-grid-popover" class="hidden table-grid-popover">
                         <div class="table-grid-cells" id="table-grid-cells"></div>
                         <div class="table-grid-label" id="table-grid-label">Insert Table</div>
+                    </div>
+                </div>
+
+                <div style="position: relative; display: inline-block;">
+                    <button class="icon-btn" id="format-insert-shape" type="button" title="Insert Shape" style="padding: 4px 8px; display: inline-flex; align-items: center; gap: 3px;">
+                        <i data-lucide="shapes" style="width: 14px; height: 14px;"></i>
+                        <i data-lucide="chevron-down" style="width: 10px; height: 10px; opacity: 0.7;"></i>
+                    </button>
+                    <div id="shape-grid-popover" class="hidden" style="position: absolute; top: calc(100% + 6px); right: 0; z-index: 1000; width: 196px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md); box-shadow: var(--shadow-lg); padding: 8px;">
+                        <div style="font-size: 0.7rem; font-weight: 700; color: var(--text-muted); margin-bottom: 6px;">INSERT SHAPE</div>
+                        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;">
+                            <button type="button" class="icon-btn shape-insert-opt" data-shape="rect" title="Rectangle" style="padding: 8px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--border-color); border-radius: var(--radius-sm);"><i data-lucide="square" style="width: 16px; height: 16px;"></i></button>
+                            <button type="button" class="icon-btn shape-insert-opt" data-shape="circle" title="Circle" style="padding: 8px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--border-color); border-radius: var(--radius-sm);"><i data-lucide="circle" style="width: 16px; height: 16px;"></i></button>
+                            <button type="button" class="icon-btn shape-insert-opt" data-shape="triangle" title="Triangle" style="padding: 8px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--border-color); border-radius: var(--radius-sm);"><i data-lucide="triangle" style="width: 16px; height: 16px;"></i></button>
+                            <button type="button" class="icon-btn shape-insert-opt" data-shape="rhombus" title="Diamond" style="padding: 8px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--border-color); border-radius: var(--radius-sm);"><i data-lucide="diamond" style="width: 16px; height: 16px;"></i></button>
+                            <button type="button" class="icon-btn shape-insert-opt" data-shape="line" title="Line" style="padding: 8px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--border-color); border-radius: var(--radius-sm);"><i data-lucide="minus" style="width: 16px; height: 16px;"></i></button>
+                            <button type="button" class="icon-btn shape-insert-opt" data-shape="arrow" title="Arrow" style="padding: 8px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--border-color); border-radius: var(--radius-sm);"><i data-lucide="arrow-up-right" style="width: 16px; height: 16px;"></i></button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -503,6 +536,13 @@ class Editor {
                     this.app.saveToLocalStorage();
                 });
             });
+        }
+
+        // Import document directly into the current note
+        const noteImportBtn = document.getElementById('btn-note-import');
+        if (noteImportBtn) {
+            noteImportBtn.addEventListener('mousedown', () => this.app.saveImportCursor());
+            noteImportBtn.addEventListener('click', () => this.app.openImportModal('current'));
         }
 
         // Insert Local Image
@@ -687,6 +727,61 @@ class Editor {
             persistNote();
         });
 
+        // Bind Insert Shape button & popover
+        const insertShapeBtn = document.getElementById('format-insert-shape');
+        const shapePopover = document.getElementById('shape-grid-popover');
+        if (insertShapeBtn && shapePopover) {
+            const shapeSvgMap = {
+                rect: '<svg width="110" height="70" viewBox="0 0 110 70" style="display: block;"><rect x="4" y="4" width="102" height="62" rx="4" fill="rgba(99, 102, 241, 0.1)" stroke="#6366f1" stroke-width="2.5"/></svg>',
+                circle: '<svg width="80" height="80" viewBox="0 0 80 80" style="display: block;"><circle cx="40" cy="40" r="35" fill="rgba(99, 102, 241, 0.1)" stroke="#6366f1" stroke-width="2.5"/></svg>',
+                triangle: '<svg width="90" height="80" viewBox="0 0 90 80" style="display: block;"><polygon points="45,5 85,74 5,74" fill="rgba(99, 102, 241, 0.1)" stroke="#6366f1" stroke-width="2.5" stroke-linejoin="round"/></svg>',
+                rhombus: '<svg width="90" height="80" viewBox="0 0 90 80" style="display: block;"><polygon points="45,4 86,40 45,76 4,40" fill="rgba(99, 102, 241, 0.1)" stroke="#6366f1" stroke-width="2.5" stroke-linejoin="round"/></svg>',
+                line: '<svg width="120" height="24" viewBox="0 0 120 24" style="display: block;"><line x1="4" y1="12" x2="116" y2="12" stroke="#6366f1" stroke-width="2.5" stroke-linecap="round"/></svg>',
+                arrow: '<svg width="120" height="32" viewBox="0 0 120 32" style="display: block;"><line x1="4" y1="16" x2="108" y2="16" stroke="#6366f1" stroke-width="2.5" stroke-linecap="round"/><polyline points="98,7 112,16 98,25" fill="none" stroke="#6366f1" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+            };
+
+            insertShapeBtn.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                saveEditorSelection();
+            });
+
+            insertShapeBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const colorPop = document.getElementById('color-grid-popover');
+                const linkPop = document.getElementById('note-link-popover');
+                if (colorPop) colorPop.classList.add('hidden');
+                if (linkPop) linkPop.classList.add('hidden');
+                if (tablePopover) tablePopover.classList.add('hidden');
+                if (stickyPopover) stickyPopover.classList.add('hidden');
+                shapePopover.classList.toggle('hidden');
+            });
+
+            shapePopover.querySelectorAll('.shape-insert-opt').forEach(opt => {
+                opt.addEventListener('mousedown', (e) => {
+                    e.preventDefault();
+                    saveEditorSelection();
+                });
+                opt.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const shapeType = opt.getAttribute('data-shape');
+                    const svg = shapeSvgMap[shapeType];
+                    shapePopover.classList.add('hidden');
+                    if (!svg) return;
+
+                    restoreEditorSelection();
+                    const html = `<span class="note-shape-inline" contenteditable="false" style="display: inline-block; vertical-align: middle; margin: 6px;">${svg}</span>&nbsp;`;
+                    document.execCommand('insertHTML', false, html);
+                    persistNote();
+                });
+            });
+
+            document.addEventListener('click', (e) => {
+                if (!shapePopover.contains(e.target) && !insertShapeBtn.contains(e.target)) {
+                    shapePopover.classList.add('hidden');
+                }
+            });
+        }
+
         // Bind Insert Table button & quick grid picker
         const insertTableBtn = document.getElementById('format-insert-table');
         const tablePopover = document.getElementById('table-grid-popover');
@@ -721,7 +816,11 @@ class Editor {
             insertTableBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
                 const colorPop = document.getElementById('color-grid-popover');
+                const linkPop = document.getElementById('note-link-popover');
+                const shapePop = document.getElementById('shape-grid-popover');
                 if (colorPop) colorPop.classList.add('hidden');
+                if (linkPop) linkPop.classList.add('hidden');
+                if (shapePop) shapePop.classList.add('hidden');
                 if (stickyPopover) stickyPopover.classList.add('hidden');
                 tablePopover.classList.toggle('hidden');
                 if (!tablePopover.classList.contains('hidden')) {
@@ -787,24 +886,164 @@ class Editor {
             });
         }
 
-        // Bind Zettelkasten note linker button
+        // Bind Zettelkasten note linker popover (search notes, link new title, or insert URL)
         const linkNoteBtn = document.getElementById('format-link-note');
-        if (linkNoteBtn) {
-            linkNoteBtn.addEventListener('click', () => {
-                const targetTitle = prompt('Enter the title of the note you want to link to:');
-                if (targetTitle && targetTitle.trim()) {
-                    const exists = this.app.notes.some(n => n.title.toLowerCase().trim() === targetTitle.toLowerCase().trim());
-                    const linkHtml = `<a class="note-link" data-title="${targetTitle.trim()}" href="#" style="color: var(--color-primary); font-weight: 600; text-decoration: underline;">${targetTitle.trim()}</a>`;
-                    
-                    document.execCommand('insertHTML', false, linkHtml);
-                    
-                    note.content = textEdit.innerHTML;
-                    note.lastEdited = new Date().toISOString();
-                    this.app.saveToLocalStorage();
-                    
-                    if (!exists) {
-                        alert(`Note "${targetTitle}" does not exist yet. You can create a new note with this title later to connect the link!`);
+        const linkPopover = document.getElementById('note-link-popover');
+        const linkSearchInput = document.getElementById('note-link-search');
+        const linkListEl = document.getElementById('note-link-list');
+
+        if (linkNoteBtn && linkPopover && linkSearchInput && linkListEl) {
+            const escapeHtml = (str) => String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            const isUrl = (val) => /^https?:\/\/\S+$/i.test(val);
+
+            const insertLinkElement = ({ label, noteId = '', title = '', url = '' }) => {
+                restoreEditorSelection();
+                const sel = window.getSelection();
+                const hasSelection = sel && sel.rangeCount > 0 && !sel.isCollapsed && textEdit.contains(sel.anchorNode);
+                const selectedText = hasSelection ? sel.toString().trim() : '';
+                const finalLabel = selectedText || label;
+
+                let anchorHtml = '';
+                if (url) {
+                    const safeUrl = escapeHtml(url);
+                    anchorHtml = `<a class="note-link note-link-external" data-url="${safeUrl}" href="${safeUrl}" target="_blank" rel="noopener noreferrer" contenteditable="false">${escapeHtml(finalLabel)}</a>&nbsp;`;
+                } else {
+                    const safeTitle = escapeHtml(title);
+                    const idAttr = noteId ? ` data-id="${escapeHtml(noteId)}"` : '';
+                    anchorHtml = `<a class="note-link"${idAttr} data-title="${safeTitle}" href="#" contenteditable="false">${escapeHtml(finalLabel)}</a>&nbsp;`;
+                }
+
+                if (sel && sel.rangeCount > 0 && textEdit.contains(sel.anchorNode)) {
+                    document.execCommand('insertHTML', false, anchorHtml);
+                } else {
+                    textEdit.insertAdjacentHTML('beforeend', anchorHtml);
+                }
+
+                persistNote();
+                linkPopover.classList.add('hidden');
+            };
+
+            const getFolderName = (folderId) => {
+                const f = this.app.folders.find(item => item.id === folderId);
+                return f ? f.name : 'Notes';
+            };
+
+            const renderLinkList = (rawQuery = '') => {
+                const query = rawQuery.trim();
+                const lower = query.toLowerCase();
+                const otherNotes = this.app.notes.filter(n => n.id !== note.id);
+                const matches = lower
+                    ? otherNotes.filter(n => (n.title || '').toLowerCase().includes(lower) || getFolderName(n.folderId).toLowerCase().includes(lower))
+                    : otherNotes;
+
+                let html = '';
+
+                if (query && isUrl(query)) {
+                    html += `
+                        <button type="button" class="note-link-item note-link-create" data-action="url" data-url="${escapeHtml(query)}">
+                            <span class="note-link-item-title">Link URL: ${escapeHtml(query)}</span>
+                            <span class="note-link-item-badge">External</span>
+                        </button>
+                    `;
+                } else {
+                    html += matches.map(n => `
+                        <button type="button" class="note-link-item" data-action="note" data-id="${escapeHtml(n.id)}" data-title="${escapeHtml(n.title || 'Untitled Note')}">
+                            <span class="note-link-item-title">${escapeHtml(n.title || 'Untitled Note')}</span>
+                            <span class="note-link-item-badge">${escapeHtml(getFolderName(n.folderId))}</span>
+                        </button>
+                    `).join('');
+
+                    const exactExists = matches.some(n => (n.title || '').toLowerCase().trim() === lower);
+                    if (query && !exactExists) {
+                        html += `
+                            <button type="button" class="note-link-item note-link-create" data-action="new" data-title="${escapeHtml(query)}">
+                                <span class="note-link-item-title">+ Link to "${escapeHtml(query)}"</span>
+                                <span class="note-link-item-badge">New</span>
+                            </button>
+                        `;
                     }
+
+                    if (!html) {
+                        html = `<div class="note-link-empty">No other notes yet. Type a title or URL above.</div>`;
+                    }
+                }
+
+                linkListEl.innerHTML = html;
+            };
+
+            linkNoteBtn.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                saveEditorSelection();
+            });
+
+            linkNoteBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const colorPop = document.getElementById('color-grid-popover');
+                if (colorPop) colorPop.classList.add('hidden');
+                if (tablePopover) tablePopover.classList.add('hidden');
+                if (stickyPopover) stickyPopover.classList.add('hidden');
+
+                const willOpen = linkPopover.classList.contains('hidden');
+                linkPopover.classList.toggle('hidden', !willOpen);
+                if (willOpen) {
+                    const sel = window.getSelection();
+                    const prefill = (sel && !sel.isCollapsed && textEdit.contains(sel.anchorNode)) ? sel.toString().trim() : '';
+                    linkSearchInput.value = prefill;
+                    renderLinkList(prefill);
+                    setTimeout(() => {
+                        linkSearchInput.focus();
+                        linkSearchInput.select();
+                    }, 0);
+                }
+            });
+
+            linkPopover.addEventListener('click', (e) => {
+                e.stopPropagation();
+            });
+
+            linkSearchInput.addEventListener('input', () => {
+                renderLinkList(linkSearchInput.value);
+            });
+
+            linkSearchInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    e.preventDefault();
+                    linkPopover.classList.add('hidden');
+                    restoreEditorSelection();
+                } else if (e.key === 'Enter') {
+                    e.preventDefault();
+                    const firstBtn = linkListEl.querySelector('.note-link-item');
+                    if (firstBtn) {
+                        firstBtn.click();
+                    }
+                }
+            });
+
+            linkListEl.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+            });
+
+            linkListEl.addEventListener('click', (e) => {
+                const item = e.target.closest('.note-link-item');
+                if (!item) return;
+                e.stopPropagation();
+                const action = item.getAttribute('data-action');
+                if (action === 'url') {
+                    const url = item.getAttribute('data-url');
+                    insertLinkElement({ label: url, url });
+                } else if (action === 'note') {
+                    const id = item.getAttribute('data-id');
+                    const title = item.getAttribute('data-title');
+                    insertLinkElement({ label: title, noteId: id, title });
+                } else if (action === 'new') {
+                    const title = item.getAttribute('data-title');
+                    insertLinkElement({ label: title, title });
+                }
+            });
+
+            document.addEventListener('click', (e) => {
+                if (!linkPopover.contains(e.target) && !linkNoteBtn.contains(e.target)) {
+                    linkPopover.classList.add('hidden');
                 }
             });
         }
@@ -819,21 +1058,49 @@ class Editor {
             });
         }
 
-        const sizeSelect = document.getElementById('format-font-size');
-        if (sizeSelect) {
-            const sizeMap = {
-                '1': '10px',
-                '2': '12px',
-                '3': '16px',
-                '4': '18px',
-                '5': '24px',
-                '6': '32px',
-                '7': '48px'
-            };
+        const sizeInput = document.getElementById('format-font-size');
+        const sizeDecBtn = document.getElementById('format-font-size-dec');
+        const sizeIncBtn = document.getElementById('format-font-size-inc');
+        const sizePresetsBtn = document.getElementById('format-font-size-presets-btn');
+        const sizeMenu = document.getElementById('format-font-size-menu');
 
-            sizeSelect.addEventListener('change', (e) => {
-                textEdit.focus();
-                const pxSize = sizeMap[e.target.value] || '16px';
+        const syncSizeToSelection = () => {
+            const sel = window.getSelection();
+            if (!sel || sel.rangeCount === 0 || !textEdit.contains(sel.anchorNode)) return;
+
+            saveEditorSelection();
+
+            const node = sel.anchorNode.nodeType === Node.TEXT_NODE ? sel.anchorNode.parentElement : sel.anchorNode;
+            if (sizeInput && document.activeElement !== sizeInput && node && node.nodeType === Node.ELEMENT_NODE) {
+                const computedPx = Math.round(parseFloat(window.getComputedStyle(node).fontSize));
+                if (!Number.isNaN(computedPx) && computedPx > 0) {
+                    sizeInput.value = String(computedPx);
+                }
+            }
+        };
+
+        if (this._selectionChangeHandler) {
+            document.removeEventListener('selectionchange', this._selectionChangeHandler);
+        }
+        this._selectionChangeHandler = syncSizeToSelection;
+        document.addEventListener('selectionchange', this._selectionChangeHandler);
+        textEdit.addEventListener('keyup', syncSizeToSelection);
+        textEdit.addEventListener('mouseup', syncSizeToSelection);
+        textEdit.addEventListener('input', syncSizeToSelection);
+        textEdit.addEventListener('focus', syncSizeToSelection);
+
+        if (sizeInput) {
+            const applyFontSize = (rawVal) => {
+                const parsed = parseInt(String(rawVal).replace(/[^\d]/g, ''), 10);
+                if (Number.isNaN(parsed)) {
+                    syncSizeToSelection();
+                    return;
+                }
+                const clamped = Math.max(8, Math.min(144, parsed));
+                const pxSize = `${clamped}px`;
+                sizeInput.value = String(clamped);
+
+                restoreEditorSelection();
                 const sel = window.getSelection();
                 if (sel && sel.rangeCount > 0 && !sel.isCollapsed) {
                     const range = sel.getRangeAt(0);
@@ -843,13 +1110,91 @@ class Editor {
                         span.style.fontSize = pxSize;
                         span.appendChild(range.extractContents());
                         range.insertNode(span);
+                        const newRange = document.createRange();
+                        newRange.selectNodeContents(span);
+                        sel.removeAllRanges();
+                        sel.addRange(newRange);
+                        saveEditorSelection();
                     }
                 } else {
                     document.execCommand('insertHTML', false, `<span style="font-size: ${pxSize};">&#8203;</span>`);
+                    saveEditorSelection();
                 }
                 note.content = textEdit.innerHTML;
                 this.app.saveToLocalStorage();
+            };
+
+            sizeInput.addEventListener('focus', () => {
+                sizeInput.select();
             });
+
+            sizeInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    applyFontSize(sizeInput.value);
+                    textEdit.focus();
+                } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    const cur = parseInt(sizeInput.value, 10) || 16;
+                    applyFontSize(cur + 1);
+                } else if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    const cur = parseInt(sizeInput.value, 10) || 16;
+                    applyFontSize(cur - 1);
+                }
+            });
+
+            sizeInput.addEventListener('change', () => {
+                applyFontSize(sizeInput.value);
+            });
+
+            if (sizeDecBtn) {
+                sizeDecBtn.addEventListener('mousedown', (e) => {
+                    e.preventDefault();
+                    saveEditorSelection();
+                });
+                sizeDecBtn.addEventListener('click', () => {
+                    const cur = parseInt(sizeInput.value, 10) || 16;
+                    applyFontSize(cur - 1);
+                });
+            }
+
+            if (sizeIncBtn) {
+                sizeIncBtn.addEventListener('mousedown', (e) => {
+                    e.preventDefault();
+                    saveEditorSelection();
+                });
+                sizeIncBtn.addEventListener('click', () => {
+                    const cur = parseInt(sizeInput.value, 10) || 16;
+                    applyFontSize(cur + 1);
+                });
+            }
+
+            if (sizePresetsBtn && sizeMenu) {
+                sizePresetsBtn.addEventListener('mousedown', (e) => {
+                    e.preventDefault();
+                    saveEditorSelection();
+                });
+                sizePresetsBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    sizeMenu.classList.toggle('hidden');
+                });
+                sizeMenu.querySelectorAll('.font-size-preset-opt').forEach(opt => {
+                    opt.addEventListener('mousedown', (e) => {
+                        e.preventDefault();
+                        saveEditorSelection();
+                    });
+                    opt.addEventListener('click', () => {
+                        sizeMenu.classList.add('hidden');
+                        applyFontSize(opt.getAttribute('data-size'));
+                    });
+                });
+                document.addEventListener('click', (e) => {
+                    if (!sizeMenu.contains(e.target) && !sizePresetsBtn.contains(e.target)) {
+                        sizeMenu.classList.add('hidden');
+                    }
+                });
+            }
         }
 
         const colorTrigger = document.getElementById('format-color-trigger');
@@ -1002,6 +1347,8 @@ class Editor {
             colorTrigger.addEventListener('click', (e) => {
                 e.stopPropagation();
                 if (tablePopover) tablePopover.classList.add('hidden');
+                const linkPop = document.getElementById('note-link-popover');
+                if (linkPop) linkPop.classList.add('hidden');
                 if (stickyPopover) stickyPopover.classList.add('hidden');
                 colorPopover.classList.toggle('hidden');
                 if (!colorPopover.classList.contains('hidden')) {
@@ -1464,14 +1811,53 @@ class Editor {
             if (noteLink) {
                 e.preventDefault();
                 e.stopPropagation();
-                const title = noteLink.getAttribute('data-title');
-                const targetNote = this.app.notes.find(n => n.title.toLowerCase().trim() === title.toLowerCase().trim());
+
+                const externalUrl = noteLink.getAttribute('data-url') || noteLink.getAttribute('href');
+                if (noteLink.classList.contains('note-link-external') || (externalUrl && /^https?:\/\//i.test(externalUrl))) {
+                    window.open(externalUrl, '_blank', 'noopener,noreferrer');
+                    return;
+                }
+
+                const targetId = noteLink.getAttribute('data-id');
+                const title = (noteLink.getAttribute('data-title') || noteLink.textContent || '').trim();
+                let targetNote = targetId ? this.app.notes.find(n => n.id === targetId) : null;
+                if (!targetNote && title) {
+                    targetNote = this.app.notes.find(n => (n.title || '').toLowerCase().trim() === title.toLowerCase());
+                }
+
                 if (targetNote) {
-                    this.loadNote(targetNote);
                     this.app.activeFolderId = targetNote.folderId;
                     this.app.setupSidebarData();
-                } else {
-                    alert(`Target note "${title}" not found. Create a new note with this title to connect the link!`);
+                    this.filterNotesList();
+                    this.loadNote(targetNote);
+                } else if (title && confirm(`Note "${title}" does not exist yet. Create it now and open it?`)) {
+                    const newNote = {
+                        id: 'n-' + Date.now(),
+                        folderId: note.folderId || this.app.activeFolderId || (this.app.folders[0] && this.app.folders[0].id),
+                        title,
+                        category: 'Programming Notes',
+                        template: 'Classic Notebook',
+                        pinned: false,
+                        favorite: false,
+                        tags: ['Linked'],
+                        color: '#6366f1',
+                        lastEdited: new Date().toISOString(),
+                        content: '<p><br></p>',
+                        code: '',
+                        language: 'text',
+                        flowchart: { nodes: [], links: [] },
+                        quizzes: [],
+                        flashcards: []
+                    };
+                    noteLink.setAttribute('data-id', newNote.id);
+                    note.content = textEdit.innerHTML;
+                    this.app.notes.unshift(newNote);
+                    this.app.stats.notesCreated++;
+                    this.app.activeFolderId = newNote.folderId;
+                    this.app.saveToLocalStorage();
+                    this.app.setupSidebarData();
+                    this.filterNotesList();
+                    this.loadNote(newNote);
                 }
             }
         });

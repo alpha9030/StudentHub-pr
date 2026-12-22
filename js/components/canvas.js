@@ -6,9 +6,14 @@ class CanvasBoard {
         this.isDrawing = false;
         this.color = '#6366f1';
         this.lineWidth = 4;
-        this.tool = 'brush'; // 'brush', 'eraser'
+        this.tool = 'brush'; // 'brush', 'highlighter', 'eraser', 'line', 'arrow', 'rect', 'circle', 'triangle', 'rhombus'
+        this.shapeTools = new Set(['line', 'arrow', 'rect', 'circle', 'triangle', 'rhombus']);
         this.canvas = null;
         this.ctx = null;
+    }
+
+    isShapeTool(tool = this.tool) {
+        return this.shapeTools.has(tool);
     }
 
     render(container, isOverlay = false, note = null) {
@@ -23,9 +28,18 @@ class CanvasBoard {
                     </span>
                     
                     <div class="tool-group">
-                        <button class="btn btn-secondary btn-sm tool-btn active" id="btn-draw-brush" title="Pen" style="display: flex; align-items: center; gap: 6px;"><i data-lucide="brush" style="width: 14px; height: 14px;"></i><span style="font-size: 0.7rem; font-weight: 600;">Pen</span></button>
-                        <button class="btn btn-secondary btn-sm tool-btn" id="btn-draw-highlighter" title="Highlighter" style="display: flex; align-items: center; gap: 6px;"><i data-lucide="highlighter" style="width: 14px; height: 14px;"></i><span style="font-size: 0.7rem; font-weight: 600;">Highlighter</span></button>
-                        <button class="btn btn-secondary btn-sm tool-btn" id="btn-draw-eraser" title="Eraser" style="display: flex; align-items: center; gap: 6px;"><i data-lucide="eraser" style="width: 14px; height: 14px;"></i><span style="font-size: 0.7rem; font-weight: 600;">Eraser</span></button>
+                        <button class="btn btn-secondary btn-sm tool-btn ${this.tool === 'brush' ? 'active' : ''}" id="btn-draw-brush" data-tool="brush" title="Pen" style="display: flex; align-items: center; gap: 6px;"><i data-lucide="brush" style="width: 14px; height: 14px;"></i><span style="font-size: 0.7rem; font-weight: 600;">Pen</span></button>
+                        <button class="btn btn-secondary btn-sm tool-btn ${this.tool === 'highlighter' ? 'active' : ''}" id="btn-draw-highlighter" data-tool="highlighter" title="Highlighter" style="display: flex; align-items: center; gap: 6px;"><i data-lucide="highlighter" style="width: 14px; height: 14px;"></i><span style="font-size: 0.7rem; font-weight: 600;">Highlighter</span></button>
+                        <button class="btn btn-secondary btn-sm tool-btn ${this.tool === 'eraser' ? 'active' : ''}" id="btn-draw-eraser" data-tool="eraser" title="Eraser" style="display: flex; align-items: center; gap: 6px;"><i data-lucide="eraser" style="width: 14px; height: 14px;"></i><span style="font-size: 0.7rem; font-weight: 600;">Eraser</span></button>
+                    </div>
+
+                    <div class="tool-group" aria-label="Shapes">
+                        <button class="btn btn-secondary btn-sm tool-btn ${this.tool === 'line' ? 'active' : ''}" id="btn-shape-line" data-tool="line" title="Line (hold Shift to snap 45°)"><i data-lucide="minus" style="width: 14px; height: 14px;"></i></button>
+                        <button class="btn btn-secondary btn-sm tool-btn ${this.tool === 'arrow' ? 'active' : ''}" id="btn-shape-arrow" data-tool="arrow" title="Arrow (hold Shift to snap 45°)"><i data-lucide="arrow-up-right" style="width: 14px; height: 14px;"></i></button>
+                        <button class="btn btn-secondary btn-sm tool-btn ${this.tool === 'rect' ? 'active' : ''}" id="btn-shape-rect" data-tool="rect" title="Rectangle (hold Shift for Square)"><i data-lucide="square" style="width: 14px; height: 14px;"></i></button>
+                        <button class="btn btn-secondary btn-sm tool-btn ${this.tool === 'circle' ? 'active' : ''}" id="btn-shape-circle" data-tool="circle" title="Ellipse / Circle (hold Shift for Circle)"><i data-lucide="circle" style="width: 14px; height: 14px;"></i></button>
+                        <button class="btn btn-secondary btn-sm tool-btn ${this.tool === 'triangle' ? 'active' : ''}" id="btn-shape-triangle" data-tool="triangle" title="Triangle"><i data-lucide="triangle" style="width: 14px; height: 14px;"></i></button>
+                        <button class="btn btn-secondary btn-sm tool-btn ${this.tool === 'rhombus' ? 'active' : ''}" id="btn-shape-rhombus" data-tool="rhombus" title="Diamond / Rhombus"><i data-lucide="diamond" style="width: 14px; height: 14px;"></i></button>
                     </div>
 
                     <div class="tool-group">
@@ -115,6 +129,8 @@ class CanvasBoard {
         const startDraw = (e) => {
             this.isDrawing = true;
             const pos = getPos(e);
+            this.startX = pos.x;
+            this.startY = pos.y;
             this.lastX = pos.x;
             this.lastY = pos.y;
             this.strokePoints = [pos];
@@ -128,6 +144,18 @@ class CanvasBoard {
             if (!this.isDrawing) return;
             const pos = getPos(e);
             this.strokePoints.push(pos);
+
+            if (this.isShapeTool()) {
+                this.ctx.putImageData(this.canvasDataBeforeStroke, 0, 0);
+                this.ctx.globalCompositeOperation = 'source-over';
+                this.ctx.lineWidth = this.lineWidth;
+                this.ctx.strokeStyle = this.color;
+                this.drawShape(this.tool, this.startX, this.startY, pos.x, pos.y, Boolean(e.shiftKey));
+                this.lastX = pos.x;
+                this.lastY = pos.y;
+                e.preventDefault();
+                return;
+            }
             
             if (this.tool === 'eraser') {
                 this.ctx.globalCompositeOperation = 'destination-out';
@@ -156,9 +184,14 @@ class CanvasBoard {
         const stopDraw = () => {
             if (this.isDrawing) {
                 this.isDrawing = false;
-                
-                // Recognize and draw shapes automatically
-                if (this.tool !== 'eraser') {
+
+                if (this.isShapeTool()) {
+                    const dragDist = Math.hypot(this.lastX - this.startX, this.lastY - this.startY);
+                    if (dragDist < 3 && this.canvasDataBeforeStroke) {
+                        this.ctx.putImageData(this.canvasDataBeforeStroke, 0, 0);
+                    }
+                } else if (this.tool !== 'eraser') {
+                    // Recognize and draw shapes automatically
                     const shape = this.recognizeShape(this.strokePoints);
                     if (shape) {
                         // Clear the rough mouse-drawn stroke from canvas
@@ -215,28 +248,18 @@ class CanvasBoard {
             widthLbl.innerText = `${this.lineWidth}px`;
         });
 
-        // Brush vs Highlighter vs Eraser Toggle
+        // Tool selection (Pen, Highlighter, Eraser, Shapes)
         const brushBtn = container.querySelector('#btn-draw-brush');
-        const highlighterBtn = container.querySelector('#btn-draw-highlighter');
-        const eraserBtn = container.querySelector('#btn-draw-eraser');
         const toolBtns = container.querySelectorAll('.tool-btn');
 
-        brushBtn.addEventListener('click', () => {
-            toolBtns.forEach(btn => btn.classList.remove('active'));
-            brushBtn.classList.add('active');
-            this.tool = 'brush';
-        });
-
-        highlighterBtn.addEventListener('click', () => {
-            toolBtns.forEach(btn => btn.classList.remove('active'));
-            highlighterBtn.classList.add('active');
-            this.tool = 'highlighter';
-        });
-
-        eraserBtn.addEventListener('click', () => {
-            toolBtns.forEach(btn => btn.classList.remove('active'));
-            eraserBtn.classList.add('active');
-            this.tool = 'eraser';
+        toolBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const selectedTool = btn.getAttribute('data-tool');
+                if (!selectedTool) return;
+                toolBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                this.tool = selectedTool;
+            });
         });
 
         // Clear canvas
@@ -354,6 +377,65 @@ class CanvasBoard {
                 document.addEventListener('touchend', onTouchEnd);
             });
         }
+    }
+
+    drawShape(type, x1, y1, x2, y2, constrain = false) {
+        let endX = x2;
+        let endY = y2;
+
+        if (constrain) {
+            const dx = x2 - x1;
+            const dy = y2 - y1;
+            if (type === 'line' || type === 'arrow') {
+                const len = Math.hypot(dx, dy);
+                const angle = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4);
+                endX = x1 + len * Math.cos(angle);
+                endY = y1 + len * Math.sin(angle);
+            } else {
+                const size = Math.max(Math.abs(dx), Math.abs(dy));
+                endX = x1 + (dx >= 0 ? size : -size);
+                endY = y1 + (dy >= 0 ? size : -size);
+            }
+        }
+
+        const minX = Math.min(x1, endX);
+        const maxX = Math.max(x1, endX);
+        const minY = Math.min(y1, endY);
+        const maxY = Math.max(y1, endY);
+        const w = maxX - minX;
+        const h = maxY - minY;
+        const cx = minX + w / 2;
+        const cy = minY + h / 2;
+
+        this.ctx.beginPath();
+        if (type === 'line') {
+            this.ctx.moveTo(x1, y1);
+            this.ctx.lineTo(endX, endY);
+        } else if (type === 'arrow') {
+            const angle = Math.atan2(endY - y1, endX - x1);
+            const headLen = Math.max(10, this.lineWidth * 3);
+            this.ctx.moveTo(x1, y1);
+            this.ctx.lineTo(endX, endY);
+            this.ctx.lineTo(endX - headLen * Math.cos(angle - Math.PI / 6), endY - headLen * Math.sin(angle - Math.PI / 6));
+            this.ctx.moveTo(endX, endY);
+            this.ctx.lineTo(endX - headLen * Math.cos(angle + Math.PI / 6), endY - headLen * Math.sin(angle + Math.PI / 6));
+        } else if (type === 'rect') {
+            this.ctx.rect(minX, minY, w, h);
+        } else if (type === 'circle') {
+            this.ctx.ellipse(cx, cy, w / 2, h / 2, 0, 0, 2 * Math.PI);
+        } else if (type === 'triangle') {
+            this.ctx.moveTo(cx, minY);
+            this.ctx.lineTo(minX, maxY);
+            this.ctx.lineTo(maxX, maxY);
+            this.ctx.closePath();
+        } else if (type === 'rhombus') {
+            this.ctx.moveTo(cx, minY);
+            this.ctx.lineTo(maxX, cy);
+            this.ctx.lineTo(cx, maxY);
+            this.ctx.lineTo(minX, cy);
+            this.ctx.closePath();
+        }
+        this.ctx.stroke();
     }
 
     recognizeShape(points) {

@@ -24,7 +24,7 @@ To personalize the workspace, users simply enter their **Name** and **Education 
 - **📚 13 Core CS Subject Guides & Progress Tracker:** Study checklists and curated resources for C, Python, HTML, CSS, JavaScript, Java, SQL, DBMS, OS, Computer Networks, React.js, PostgreSQL, and DSA, with completion percentages and unlockable milestones.
 - **📖 Public Reference Materials Directory:** Searchable catalog of official documentation, tutorials, coding practice sites, and interview prep resources ([reference.html](reference.html)).
 - **🎓 Department Curriculum Explorer:** Filter recommended subjects by department (`CSE`, `IT`, `ECE`, `EEE`, `ME`, `CE`, `BCA`) and academic year.
-- **📝 Pravio Digital Notes:** Take structured notes, sketch on a drawing canvas, build flowcharts, and practice with flashcards and quizzes.
+- **📝 Pravio Digital Notes:** Take structured notes with rich-text formatting (interactive pixel font-size input, tables, and inline SVG shapes), sketch on a drawing canvas with freehand and geometric shape tools (Line, Arrow, Rectangle, Circle, Triangle, Rhombus), build flowcharts, and practice with flashcards and quizzes.
 - **⏱️ Study Utilities:** Customizable Pomodoro focus timer, stopwatch with lap history, personal study milestone checklist, and a Daily CS Trivia Challenge.
 - **🌓 Display & Accessibility Controls:** Light/Dark/System themes and adjustable font sizes.
 

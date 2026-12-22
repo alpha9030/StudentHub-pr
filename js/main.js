@@ -88,6 +88,14 @@ class App {
         this.importDropzone = document.getElementById('import-drop-area');
         this.filePicker = document.getElementById('file-picker');
         this.importLoader = document.getElementById('import-loader');
+        this.importDestGroup = document.getElementById('import-destination-group');
+        this.importDestCurrent = document.getElementById('import-dest-current');
+        this.importDestNew = document.getElementById('import-dest-new');
+        this.importDestCurrentLabel = document.getElementById('import-dest-current-label');
+        this.importDestNewLabel = document.getElementById('import-dest-new-label');
+        this.importCurrentNoteName = document.getElementById('import-current-note-name');
+        this.savedImportRange = null;
+        this.importTargetMode = 'new';
 
         // Components
         this.dashboard = new Dashboard(this);
@@ -605,7 +613,7 @@ class App {
     setupNoteCreation() {
         this.btnCreateNote.addEventListener('click', () => {
             const newNote = {
-                id: 'n-' + Date.now(),
+                id: 'n-' + Date.now() + '-' + Math.floor(Math.random() * 10000),
                 folderId: this.activeFolderId || this.folders[0].id,
                 title: 'Untitled Note',
                 category: 'Programming Notes',
@@ -667,38 +675,185 @@ class App {
         });
     }
 
+    saveImportCursor() {
+        const textEdit = document.getElementById('note-text-edit');
+        const sel = window.getSelection();
+        if (textEdit && sel && sel.rangeCount > 0 && textEdit.contains(sel.anchorNode)) {
+            this.savedImportRange = sel.getRangeAt(0).cloneRange();
+        } else {
+            this.savedImportRange = null;
+        }
+    }
+
+    openImportModal(preferredMode = null) {
+        const hasOpenNote = !!(this.activeNote && document.getElementById('note-text-edit'));
+        const mode = (preferredMode === 'current' && hasOpenNote)
+            ? 'current'
+            : (preferredMode === 'new' ? 'new' : (hasOpenNote ? 'current' : 'new'));
+
+        this.importTargetMode = mode;
+
+        if (this.importDestGroup) {
+            this.importDestGroup.classList.toggle('hidden', !hasOpenNote);
+        }
+        if (this.importCurrentNoteName && this.activeNote) {
+            this.importCurrentNoteName.textContent = this.activeNote.title || 'Untitled Note';
+        }
+        if (this.importDestCurrent) this.importDestCurrent.checked = mode === 'current';
+        if (this.importDestNew) this.importDestNew.checked = mode === 'new';
+        if (this.importDestCurrentLabel) this.importDestCurrentLabel.classList.toggle('active', mode === 'current');
+        if (this.importDestNewLabel) this.importDestNewLabel.classList.toggle('active', mode === 'new');
+
+        // Always reset dropzone/loader so Smart Import is usable at any time
+        this.importLoader.classList.add('hidden');
+        this.importDropzone.classList.remove('hidden');
+        this.importDropzone.classList.remove('drag-over');
+        this.filePicker.value = '';
+
+        this.importBackdrop.classList.remove('hidden');
+        this.importModal.classList.remove('hidden');
+    }
+
     setupImportModal() {
         const toggleModal = (show) => {
-            this.importBackdrop.classList.toggle('hidden', !show);
-            this.importModal.classList.toggle('hidden', !show);
-            if (!show) {
-                this.importLoader.classList.add('hidden');
-                this.importDropzone.classList.remove('hidden');
+            if (show) {
+                this.openImportModal();
+                return;
             }
+            this.importBackdrop.classList.add('hidden');
+            this.importModal.classList.add('hidden');
+            this.importLoader.classList.add('hidden');
+            this.importDropzone.classList.remove('hidden');
+            this.importDropzone.classList.remove('drag-over');
+            this.filePicker.value = '';
         };
 
-        this.btnImport.addEventListener('click', () => toggleModal(true));
+        const syncDestRadios = () => {
+            const isCurrent = this.importDestCurrent && this.importDestCurrent.checked;
+            this.importTargetMode = isCurrent ? 'current' : 'new';
+            if (this.importDestCurrentLabel) this.importDestCurrentLabel.classList.toggle('active', isCurrent);
+            if (this.importDestNewLabel) this.importDestNewLabel.classList.toggle('active', !isCurrent);
+        };
+
+        if (this.importDestCurrent) this.importDestCurrent.addEventListener('change', syncDestRadios);
+        if (this.importDestNew) this.importDestNew.addEventListener('change', syncDestRadios);
+
+        this.btnImport.addEventListener('mousedown', () => this.saveImportCursor());
+        this.btnImport.addEventListener('click', () => this.openImportModal());
         this.btnCloseImport.addEventListener('click', () => toggleModal(false));
         this.importBackdrop.addEventListener('click', () => toggleModal(false));
 
-        this.importDropzone.addEventListener('click', () => {
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !this.importModal.classList.contains('hidden')) {
+                toggleModal(false);
+            }
+        });
+
+        this.filePicker.addEventListener('click', (e) => {
+            e.stopPropagation();
+        });
+
+        this.importDropzone.addEventListener('click', (e) => {
+            if (e.target === this.filePicker) return;
+            this.filePicker.value = '';
             this.filePicker.click();
+        });
+
+        this.importDropzone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            this.importDropzone.classList.add('drag-over');
+        });
+        this.importDropzone.addEventListener('dragleave', () => {
+            this.importDropzone.classList.remove('drag-over');
+        });
+        this.importDropzone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            this.importDropzone.classList.remove('drag-over');
+            if (e.dataTransfer && e.dataTransfer.files.length > 0) {
+                this.processImportBatch(Array.from(e.dataTransfer.files));
+            }
         });
 
         this.filePicker.addEventListener('change', () => {
             if (this.filePicker.files.length > 0) {
-                this.processImport(this.filePicker.files[0]);
+                const files = Array.from(this.filePicker.files);
+                this.filePicker.value = '';
+                this.processImportBatch(files);
             }
         });
     }
 
-    async processImport(file) {
+    async processImportBatch(files) {
+        const list = Array.from(files || []).filter(Boolean);
+        if (list.length === 0) return;
+
         this.importDropzone.classList.add('hidden');
         this.importLoader.classList.remove('hidden');
+        const loaderText = document.getElementById('import-loader-text');
+
+        try {
+            for (let i = 0; i < list.length; i++) {
+                if (loaderText) {
+                    loaderText.textContent = list.length > 1
+                        ? `Importing (${i + 1}/${list.length}): ${list[i].name}...`
+                        : `Importing ${list[i].name}...`;
+                }
+                await this.processImport(list[i], { manageModal: false });
+            }
+
+            if (typeof confetti !== 'undefined') {
+                confetti({
+                    particleCount: 60,
+                    spread: 40,
+                    origin: { y: 0.6 }
+                });
+            }
+        } finally {
+            this.importBackdrop.classList.add('hidden');
+            this.importModal.classList.add('hidden');
+            this.importLoader.classList.add('hidden');
+            this.importDropzone.classList.remove('hidden');
+            this.importDropzone.classList.remove('drag-over');
+            this.filePicker.value = '';
+        }
+    }
+
+    async processImport(file, { manageModal = true } = {}) {
+        if (manageModal) {
+            this.importDropzone.classList.add('hidden');
+            this.importLoader.classList.remove('hidden');
+        }
+
+        const escapeHtml = (str) => String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        const formatSize = (bytes) => {
+            if (!bytes || bytes < 1024) return `${bytes || 0} B`;
+            if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+            return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+        };
+        const buildAttachmentCard = async (targetFile, ext) => {
+            let href = '';
+            if (targetFile.size <= 2 * 1024 * 1024) {
+                href = await new Promise((resolve) => {
+                    const reader = new FileReader();
+                    reader.onload = (e) => resolve(e.target.result || '');
+                    reader.onerror = () => resolve('');
+                    reader.readAsDataURL(targetFile);
+                });
+            }
+            if (!href && typeof URL !== 'undefined' && URL.createObjectURL) {
+                href = URL.createObjectURL(targetFile);
+            }
+            const safeName = escapeHtml(targetFile.name);
+            const safeType = escapeHtml((ext || targetFile.type || 'FILE').toUpperCase());
+            return `<div class="imported-file-card" contenteditable="false"><div class="imported-file-meta"><span class="imported-file-badge">${safeType}</span><span class="imported-file-name">${safeName}</span><span class="imported-file-size">${formatSize(targetFile.size)}</span></div>${href ? `<a class="imported-file-download" href="${href}" download="${safeName}">Download</a>` : ''}</div>`;
+        };
 
         let rawText = '';
-        const fileName = file.name;
-        const fileExt = fileName.split('.').pop().toLowerCase();
+        const fileName = file.name || 'Imported File';
+        const fileExt = fileName.includes('.') ? fileName.split('.').pop().toLowerCase() : '';
+        const imageExts = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg', 'bmp', 'ico', 'avif'];
+        const codeExts = ['js', 'jsx', 'ts', 'tsx', 'py', 'java', 'c', 'cpp', 'cc', 'h', 'hpp', 'cs', 'go', 'rs', 'rb', 'php', 'sql', 'html', 'htm', 'css', 'scss', 'json', 'xml', 'yaml', 'yml', 'toml', 'ini', 'sh', 'bat', 'ps1'];
+        const isImage = (file.type && file.type.startsWith('image/')) || imageExts.includes(fileExt);
         const API_BASE = (window.location.protocol === 'file:' || window.location.port === '8000' || window.location.port === '8001' || window.location.port === '8002' || window.location.port === '5500') 
             ? 'http://localhost:3008' 
             : '';
@@ -713,21 +868,37 @@ class App {
             return paragraphs.map(p => {
                 const clean = p.trim();
                 if (!clean) return '';
-                const safe = clean.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
+                const safe = escapeHtml(clean).replace(/\n/g, '<br>');
                 return `<p style="margin-bottom: 1em; line-height: 1.6;">${safe}</p>`;
-            }).filter(Boolean).join('\n') || `<div>${text}</div>`;
+            }).filter(Boolean).join('\n') || `<div>${escapeHtml(text)}</div>`;
+        };
+
+        const looksLikeText = (str) => {
+            if (!str) return true;
+            const sample = str.slice(0, 2000);
+            let suspicious = 0;
+            for (let i = 0; i < sample.length; i++) {
+                const code = sample.charCodeAt(i);
+                if (code === 0 || (code < 9) || (code > 13 && code < 32)) {
+                    suspicious++;
+                }
+            }
+            return (suspicious / sample.length) < 0.05;
         };
 
         let parsedSuccessfully = false;
 
-        // 1. Try backend server-side parser (/api/upload) first for binary documents
-        if (['pdf', 'docx', 'pptx', 'xlsx', 'csv', 'doc'].includes(fileExt)) {
+        // 1. Try backend server-side parser (/api/upload) first for office documents (skip on file:///)
+        if (window.location.protocol !== 'file:' && ['pdf', 'docx', 'pptx', 'xlsx', 'csv', 'doc'].includes(fileExt)) {
+            const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            const timeoutId = controller ? setTimeout(() => controller.abort(), 2500) : null;
             try {
                 const formData = new FormData();
                 formData.append('file', file);
                 const response = await fetch(API_BASE + '/api/upload', {
                     method: 'POST',
-                    body: formData
+                    body: formData,
+                    signal: controller ? controller.signal : undefined
                 });
                 if (response.ok) {
                     const data = await response.json();
@@ -738,23 +909,37 @@ class App {
                 }
             } catch (netErr) {
                 console.warn('Backend document parser endpoint unavailable, switching to client-side fallback:', netErr);
+            } finally {
+                if (timeoutId) clearTimeout(timeoutId);
             }
         }
 
-        // 2. Client-side fallback parsers if backend parsing was not performed or failed
+        // 2. Client-side parsers for ANY file type (no restrictions)
         if (!parsedSuccessfully) {
             try {
-                if (['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg'].includes(fileExt)) {
-                    const dataUrl = await new Promise((resolve) => {
+                if (isImage) {
+                    const dataUrl = await new Promise((resolve, reject) => {
                         const reader = new FileReader();
                         reader.onload = (e) => resolve(e.target.result);
+                        reader.onerror = () => reject(new Error('Failed to read image file'));
                         reader.readAsDataURL(file);
                     });
-                    rawText = `<div class="resizable-image-container" style="max-width: 100%; max-height: 500px;"><img src="${dataUrl}" class="embedded-note-image" alt="${fileName}" /></div>`;
+                    rawText = `<div class="resizable-image-container" style="max-width: 100%; max-height: 500px;"><img src="${dataUrl}" class="embedded-note-image" alt="${escapeHtml(fileName)}" /></div>`;
                 } else if (fileExt === 'pdf' && typeof pdfjsLib !== 'undefined') {
                     const arrayBuffer = await file.arrayBuffer();
-                    const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
-                    const pdf = await loadingTask.promise;
+                    if (pdfjsLib.GlobalWorkerOptions) {
+                        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+                    }
+                    let pdf;
+                    try {
+                        pdf = await pdfjsLib.getDocument({ data: arrayBuffer.slice(0) }).promise;
+                    } catch (workerErr) {
+                        console.warn('PDF.js worker failed, retrying on main thread:', workerErr);
+                        if (pdfjsLib.GlobalWorkerOptions) {
+                            pdfjsLib.GlobalWorkerOptions.workerSrc = '';
+                        }
+                        pdf = await pdfjsLib.getDocument({ data: arrayBuffer.slice(0) }).promise;
+                    }
                     let pdfText = '';
                     for (let i = 1; i <= pdf.numPages; i++) {
                         const page = await pdf.getPage(i);
@@ -765,78 +950,147 @@ class App {
                         });
                         pdfText += `<h4 style="margin-top: 18px; margin-bottom: 8px; color: var(--color-primary); font-weight: 700;">Page ${i}</h4>` + formatDocumentText(pageRaw);
                     }
-                    rawText = pdfText || `<div>[PDF Document: ${fileName}] No extractable text found in PDF pages.</div>`;
+                    rawText = pdfText || await buildAttachmentCard(file, fileExt);
                 } else if (fileExt === 'docx' && typeof mammoth !== 'undefined') {
                     const arrayBuffer = await file.arrayBuffer();
                     const result = await mammoth.convertToHtml({ arrayBuffer });
-                    rawText = result.value || `<div>[Docx Document: ${fileName}] No extractable text found.</div>`;
-                } else {
-                    // Default plain text reader for .txt, .md, .csv, .json, .js, .py, etc.
-                    const plain = await new Promise((resolve) => {
+                    rawText = result.value || await buildAttachmentCard(file, fileExt);
+                } else if (codeExts.includes(fileExt)) {
+                    const plain = await new Promise((resolve, reject) => {
                         const reader = new FileReader();
                         reader.onload = (e) => resolve(e.target.result);
+                        reader.onerror = () => reject(new Error('Failed to read file'));
                         reader.readAsText(file);
                     });
-                    rawText = formatDocumentText(plain);
+                    rawText = `<pre class="imported-code-block"><code>${escapeHtml(plain)}</code></pre>`;
+                } else {
+                    const plain = await new Promise((resolve, reject) => {
+                        const reader = new FileReader();
+                        reader.onload = (e) => resolve(e.target.result);
+                        reader.onerror = () => reject(new Error('Failed to read file'));
+                        reader.readAsText(file);
+                    });
+                    if ((file.type && file.type.startsWith('text/')) || looksLikeText(plain)) {
+                        rawText = formatDocumentText(plain);
+                    } else {
+                        rawText = await buildAttachmentCard(file, fileExt);
+                    }
                 }
             } catch (err) {
                 console.error('File import reading error:', err);
-                rawText = `<div>Failed to read content from ${fileName}. You can paste or type text here.</div>`;
+                rawText = await buildAttachmentCard(file, fileExt);
             }
         }
 
-        const targetFolderId = this.activeFolderId || (this.folders.length > 0 ? this.folders[0].id : 'f-dsa');
-        const targetFolder = this.folders.find(f => f.id === targetFolderId);
+        const textEdit = document.getElementById('note-text-edit');
+        const insertIntoCurrent = this.importTargetMode === 'current' && this.activeNote && textEdit;
 
-        const importedNote = {
-            id: 'n-' + Date.now(),
-            folderId: targetFolderId,
-            title: fileName,
-            category: targetFolder ? targetFolder.name : 'Imported Documents',
-            template: 'Classic Notebook',
-            pinned: false,
-            favorite: false,
-            tags: ['Imported', fileExt.toUpperCase()],
-            color: '#6366f1',
-            lastEdited: new Date().toISOString(),
-            content: rawText,
-            code: '',
-            language: 'text',
-            flowchart: { nodes: [], links: [] },
-            flashcards: [],
-            cheatsheets: []
-        };
+        if (insertIntoCurrent) {
+            const safeFileName = escapeHtml(fileName);
+            const importHtml = isImage
+                ? `${rawText}<p><br></p>`
+                : `<div class="imported-doc-block"><hr class="imported-doc-divider"><div class="imported-doc-label">Imported: ${safeFileName}</div>${rawText}</div><p><br></p>`;
 
-        this.notes.unshift(importedNote);
-        this.activeFolderId = targetFolderId;
-        this.activeNote = importedNote;
-        this.saveToLocalStorage();
+            let insertedAtCursor = false;
+            if (this.savedImportRange && textEdit.contains(this.savedImportRange.commonAncestorContainer)) {
+                try {
+                    const range = this.savedImportRange;
+                    range.deleteContents();
+                    const fragment = range.createContextualFragment(importHtml);
+                    const lastNode = fragment.lastChild;
+                    range.insertNode(fragment);
+                    if (lastNode) {
+                        const sel = window.getSelection();
+                        const afterRange = document.createRange();
+                        afterRange.setStartAfter(lastNode);
+                        afterRange.collapse(true);
+                        sel.removeAllRanges();
+                        sel.addRange(afterRange);
+                    }
+                    insertedAtCursor = true;
+                } catch (rangeErr) {
+                    console.warn('Could not insert at saved cursor, appending to note instead:', rangeErr);
+                }
+            }
 
-        // Reset UI states
-        this.setupSidebarData();
-        this.switchTab('notes');
-        this.editor.loadNote(importedNote);
+            if (!insertedAtCursor) {
+                textEdit.insertAdjacentHTML('beforeend', importHtml);
+                const blocks = textEdit.querySelectorAll('.imported-doc-block, .resizable-image-container');
+                const lastBlock = blocks[blocks.length - 1];
+                if (lastBlock) lastBlock.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
 
-        // Close modal
-        this.importBackdrop.classList.add('hidden');
-        this.importModal.classList.add('hidden');
-        this.importLoader.classList.add('hidden');
-        this.importDropzone.classList.remove('hidden');
+            this.savedImportRange = null;
+            this.activeNote.content = textEdit.innerHTML;
+            this.activeNote.lastEdited = new Date().toISOString();
+            this.saveToLocalStorage(true);
+            this.editor.filterNotesList();
+        } else {
+            const targetFolderId = this.activeFolderId || (this.folders.length > 0 ? this.folders[0].id : 'f-dsa');
+            const targetFolder = this.folders.find(f => f.id === targetFolderId);
 
-        // Confetti!
-        if (typeof confetti !== 'undefined') {
-            confetti({
-                particleCount: 60,
-                spread: 40,
-                origin: { y: 0.6 }
-            });
+            const importedNote = {
+                id: 'n-' + Date.now() + '-' + Math.floor(Math.random() * 10000),
+                folderId: targetFolderId,
+                title: fileName,
+                category: targetFolder ? targetFolder.name : 'Imported Documents',
+                template: 'Classic Notebook',
+                pinned: false,
+                favorite: false,
+                tags: ['Imported', fileExt ? fileExt.toUpperCase() : 'FILE'],
+                color: '#6366f1',
+                lastEdited: new Date().toISOString(),
+                content: rawText,
+                code: '',
+                language: 'text',
+                flowchart: { nodes: [], links: [] },
+                flashcards: [],
+                cheatsheets: []
+            };
+
+            this.notes.unshift(importedNote);
+            this.activeFolderId = targetFolderId;
+            this.activeNote = importedNote;
+            this.stats.notesCreated++;
+            this.saveToLocalStorage(true);
+
+            // Reset UI states
+            this.setupSidebarData();
+            this.switchTab('notes');
+            this.editor.loadNote(importedNote);
+        }
+
+        if (manageModal) {
+            // Close modal
+            this.importBackdrop.classList.add('hidden');
+            this.importModal.classList.add('hidden');
+            this.importLoader.classList.add('hidden');
+            this.importDropzone.classList.remove('hidden');
+            this.filePicker.value = '';
+
+            // Confetti!
+            if (typeof confetti !== 'undefined') {
+                confetti({
+                    particleCount: 60,
+                    spread: 40,
+                    origin: { y: 0.6 }
+                });
+            }
         }
     }
 
     saveToLocalStorage(manual = false) {
-        localStorage.setItem('studenthub_folders', JSON.stringify(this.folders));
-        localStorage.setItem('studenthub_notes', JSON.stringify(this.notes));
-        localStorage.setItem('studenthub_cheatsheets', JSON.stringify(this.cheatsheets));
+        try {
+            localStorage.setItem('studenthub_folders', JSON.stringify(this.folders));
+            localStorage.setItem('studenthub_notes', JSON.stringify(this.notes));
+            localStorage.setItem('studenthub_cheatsheets', JSON.stringify(this.cheatsheets));
+        } catch (storageErr) {
+            console.error('Failed to save to localStorage:', storageErr);
+            if (manual) {
+                alert('Could not save changes: browser storage limit may be full (try removing large embedded images).');
+            }
+            return;
+        }
         
         // Pulse save indicator badge only when manually clicked
         const indicator = document.getElementById('autosave-indicator');

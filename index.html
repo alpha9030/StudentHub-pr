@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Student Hub - Academic Workspace (V2)</title>
-    <link rel="stylesheet" href="style.css?v=2.4.8">
+    <link rel="stylesheet" href="style.css?v=2.4.11">
         <link rel="stylesheet" href="syntax-highlight.css?v=2.4.4">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
@@ -1542,18 +1542,34 @@
                     <button class="modal-close" id="btn-close-import"><i data-lucide="x"></i></button>
                 </div>
                 <div class="modal-body">
-                    <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 20px;">
-                        Upload a programming syllabus, PDF, or image screenshot. Automatically generate structured notes, diagrams, and study questions.
+                    <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 16px;">
+                        Upload a PDF, DOCX, TXT, MD, or image screenshot to extract its content into your notes.
                     </p>
+                    <div class="import-destination-group hidden" id="import-destination-group">
+                        <label class="import-dest-option active" id="import-dest-current-label">
+                            <input type="radio" name="import-destination" value="current" id="import-dest-current" checked>
+                            <div class="import-dest-text">
+                                <strong>Insert into current note</strong>
+                                <span id="import-current-note-name">Active note</span>
+                            </div>
+                        </label>
+                        <label class="import-dest-option" id="import-dest-new-label">
+                            <input type="radio" name="import-destination" value="new" id="import-dest-new">
+                            <div class="import-dest-text">
+                                <strong>Create new note</strong>
+                                <span>Start a separate note from this file</span>
+                            </div>
+                        </label>
+                    </div>
                     <div class="import-dropzone" id="import-drop-area">
                         <i data-lucide="file-text" style="width: 48px; height: 48px; color: var(--color-primary); margin-bottom: 12px;"></i>
-                        <p>Drag & drop document here or click to browse</p>
-                        <span style="font-size: 0.75rem; color: var(--text-muted);">PDF, DOCX, TXT, MD, PNG, JPG</span>
-                        <input type="file" id="file-picker" class="hidden" accept=".pdf,.docx,.txt,.md,.png,.jpg,.jpeg">
+                        <p>Drag &amp; drop any file(s) here or click to browse</p>
+                        <span style="font-size: 0.75rem; color: var(--text-muted);">Any file type &amp; multiple files supported</span>
+                        <input type="file" id="file-picker" class="hidden" multiple>
                     </div>
                     <div class="import-processing hidden" id="import-loader">
                         <i data-lucide="loader" class="icon-spin" style="color: var(--color-secondary);"></i>
-                        <span>AI is extracting structure, generating quizzes, and drawing flowcharts...</span>
+                        <span id="import-loader-text">Importing file(s) into your notes...</span>
                     </div>
                 </div>
             </div>
@@ -2245,13 +2261,15 @@
     <!-- StudentHub Core Scripts -->
     <script src="js/database.js?v=2.0.0"></script>
     <script src="js/components/dashboard.js?v=2.0.0"></script>
-    <script src="js/components/editor.js?v=2.4.11"></script>
+    <script src="js/components/editor.js?v=2.4.12"></script>
     <script src="js/components/canvas.js?v=2.0.0"></script>
     <script src="js/components/study-hub.js?v=2.0.0"></script>
     <script src="js/components/ai-assistant.js?v=2.0.0"></script>
     <script src="js/components/flowchart.js?v=2.0.0"></script>
     <script src="https://cdn.jsdelivr.net/gh/gitbrent/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
-    <script src="js/main.js?v=2.4.4"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+    <script src="js/main.js?v=2.4.7"></script>
 
 </body>
 </html>
