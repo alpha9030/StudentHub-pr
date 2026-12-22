@@ -76,19 +76,43 @@ class CanvasBoard {
         const strokePalette = ['#1e293b', '#4f46e5', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444'];
 
         container.innerHTML = `
-            <div class="miro-board-shell" id="miro-board-shell">
+            <div class="miro-workspace-layout" id="miro-workspace-layout">
+                <!-- Left Saved Canvases Sidebar (like Notes in My Notebooks) -->
+                <aside class="miro-saved-sidebar" id="miro-saved-sidebar">
+                    <div class="miro-sidebar-header">
+                        <span style="font-weight:700;font-size:0.88rem;display:flex;align-items:center;gap:6px;">
+                            <i data-lucide="layers" style="width:15px;height:15px;color:#4f46e5;"></i>
+                            Saved Canvases
+                        </span>
+                        <button class="miro-primary-btn" id="miro-sidebar-new" style="padding:5px 9px;font-size:0.75rem;" title="Create a new blank canvas">
+                            <i data-lucide="plus" style="width:13px;height:13px;"></i>
+                            <span>New</span>
+                        </button>
+                    </div>
+                    <div class="miro-sidebar-search">
+                        <input type="text" id="miro-sidebar-search-input" placeholder="Search saved canvases..." />
+                    </div>
+                    <div class="miro-sidebar-list" id="miro-sidebar-list"></div>
+                </aside>
+
+                <div class="miro-board-shell" id="miro-board-shell">
                 <canvas id="miro-canvas" class="miro-canvas"></canvas>
 
                 <!-- Top-Left Board Header -->
                 <div class="miro-floating-pill miro-top-left">
-                    <button class="miro-icon-btn" id="miro-btn-boards" title="Saved Boards & Templates">
-                        <i data-lucide="folder-open" style="width:15px;height:15px;color:#4f46e5;"></i>
-                        <span>Boards</span>
+                    <button class="miro-icon-btn" id="miro-btn-toggle-sidebar" title="Toggle Saved Canvases sidebar">
+                        <i data-lucide="panel-left" style="width:15px;height:15px;"></i>
                     </button>
-                    <input type="text" id="miro-board-title" class="miro-board-title" value="${this.escapeAttr(this.boardTitle)}" title="Rename board" />
-                    <button class="miro-icon-btn" id="miro-btn-save" title="Save board (Ctrl+S)">
+                    <button class="miro-icon-btn" id="miro-btn-boards" title="All Saved Boards & Import">
+                        <i data-lucide="folder-open" style="width:15px;height:15px;color:#4f46e5;"></i>
+                    </button>
+                    <input type="text" id="miro-board-title" class="miro-board-title" value="${this.escapeAttr(this.boardTitle)}" title="Rename canvas" />
+                    <button class="miro-icon-btn" id="miro-btn-save" title="Save canvas (Ctrl+S)">
                         <i data-lucide="save" style="width:14px;height:14px;"></i>
                         <span>Save</span>
+                    </button>
+                    <button class="miro-icon-btn" id="miro-btn-save-copy" title="Save as a new editable copy">
+                        <i data-lucide="copy-plus" style="width:14px;height:14px;"></i>
                     </button>
                     <span class="miro-status-badge" id="miro-save-status">Saved</span>
                 </div>
@@ -278,11 +302,13 @@ class CanvasBoard {
                         </button>
                     </div>
                 </div>
+                </div>
             </div>
         `;
 
         if (typeof lucide !== 'undefined') lucide.createIcons();
 
+        this.layout = container.querySelector('#miro-workspace-layout');
         this.shell = container.querySelector('#miro-board-shell');
         this.canvas = container.querySelector('#miro-canvas');
         this.ctx = this.canvas.getContext('2d');
@@ -292,6 +318,7 @@ class CanvasBoard {
         this.setupWhiteboardEvents();
         this.updateToolUI();
         this.renderBoard();
+        this.saveBoardState();
     }
 
     resizeWhiteboardCanvas() {
@@ -409,7 +436,74 @@ class CanvasBoard {
                 const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
                 badge.textContent = explicit ? `Saved • ${timeStr}` : 'Saved';
             }
+            this.renderSavedSidebar();
         } catch (_) { /* ignore quota errors */ }
+    }
+
+    renderSavedSidebar() {
+        const listEl = this.layout?.querySelector('#miro-sidebar-list');
+        if (!listEl) return;
+        const query = (this.layout?.querySelector('#miro-sidebar-search-input')?.value || '').trim().toLowerCase();
+        const boards = this.getSavedBoards().filter(b => !query || (b.title || 'Untitled Board').toLowerCase().includes(query));
+
+        if (boards.length === 0) {
+            listEl.innerHTML = `<div style="padding:16px;text-align:center;font-size:0.8rem;opacity:0.65;">No saved canvases found.</div>`;
+            return;
+        }
+
+        listEl.innerHTML = boards.map(b => `
+            <div class="miro-sidebar-item ${b.id === this.currentBoardId ? 'active' : ''}" data-sidebar-board="${this.escapeAttr(b.id)}">
+                ${b.thumbnail
+                    ? `<img class="miro-sidebar-thumb" src="${b.thumbnail}" alt="${this.escapeAttr(b.title)}" />`
+                    : `<div class="miro-sidebar-thumb" style="display:flex;align-items:center;justify-content:center;font-size:0.72rem;color:#64748b;">Blank Canvas</div>`}
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                    <div style="min-width:0;flex:1;">
+                        <div style="font-weight:700;font-size:0.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${this.escapeAttr(b.title || 'Untitled Board')}</div>
+                        <div style="font-size:0.7rem;opacity:0.65;">${(b.items || []).length} items • ${b.updatedAt ? new Date(b.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Saved'}</div>
+                    </div>
+                    <button class="miro-icon-btn" data-sidebar-del="${this.escapeAttr(b.id)}" title="Delete canvas" style="color:#ef4444;padding:0 5px;height:24px;">
+                        <i data-lucide="trash-2" style="width:12px;height:12px;"></i>
+                    </button>
+                </div>
+            </div>
+        `).join('');
+
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+
+        listEl.querySelectorAll('[data-sidebar-board]').forEach(card => {
+            card.addEventListener('click', (e) => {
+                if (e.target.closest('[data-sidebar-del]')) return;
+                const id = card.getAttribute('data-sidebar-board');
+                if (id && id !== this.currentBoardId) {
+                    this.saveBoardState();
+                    this.switchToBoard(id);
+                }
+            });
+        });
+
+        listEl.querySelectorAll('[data-sidebar-del]').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const id = btn.getAttribute('data-sidebar-del');
+                const remaining = this.getSavedBoards().filter(b => b.id !== id);
+                this.setSavedBoards(remaining);
+                if (id === this.currentBoardId) {
+                    if (remaining.length > 0) this.switchToBoard(remaining[0].id);
+                    else this.createNewBoard();
+                } else {
+                    this.renderSavedSidebar();
+                }
+            });
+        });
+    }
+
+    saveAsCopy() {
+        const base = (this.boardTitle || 'Untitled Board').replace(/\s*\(Copy\)$/i, '');
+        this.currentBoardId = 'board_' + Date.now().toString(36);
+        this.boardTitle = `${base} (Copy)`;
+        const titleInput = this.shell?.querySelector('#miro-board-title');
+        if (titleInput) titleInput.value = this.boardTitle;
+        this.saveBoardState(true);
     }
 
     loadBoardState() {
@@ -506,6 +600,15 @@ class CanvasBoard {
         };
         window.addEventListener('resize', onResize);
         this._cleanupFns.push(() => window.removeEventListener('resize', onResize));
+
+        // Sidebar toggle, search, new canvas, and save-as-copy
+        shell.querySelector('#miro-btn-toggle-sidebar')?.addEventListener('click', () => {
+            this.layout?.classList.toggle('sidebar-hidden');
+            setTimeout(() => { this.resizeWhiteboardCanvas(); this.renderBoard(); }, 50);
+        });
+        this.layout?.querySelector('#miro-sidebar-new')?.addEventListener('click', () => this.createNewBoard());
+        this.layout?.querySelector('#miro-sidebar-search-input')?.addEventListener('input', () => this.renderSavedSidebar());
+        shell.querySelector('#miro-btn-save-copy')?.addEventListener('click', () => this.saveAsCopy());
 
         // Board title
         const titleInput = shell.querySelector('#miro-board-title');
