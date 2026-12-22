@@ -786,8 +786,9 @@ class Editor {
                     shapeEl.className = 'note-shape-inline';
                     shapeEl.setAttribute('contenteditable', 'false');
                     shapeEl.setAttribute('data-shape', shapeType);
-                    shapeEl.style.cssText = `position: absolute; left: ${leftPos}px; top: ${topPos}px; width: ${cfg.w}px; height: ${cfg.h}px; cursor: move; user-select: none; z-index: 5;`;
-                    shapeEl.innerHTML = `${cfg.svg}<div class="shape-resize-handle" title="Drag to resize" style="position: absolute; right: -5px; bottom: -5px; width: 11px; height: 11px; background: #6366f1; border: 2px solid #ffffff; border-radius: 50%; cursor: nwse-resize; box-shadow: 0 1px 3px rgba(0,0,0,0.25);"></div>`;
+                    shapeEl.setAttribute('data-rotation', '0');
+                    shapeEl.style.cssText = `position: absolute; left: ${leftPos}px; top: ${topPos}px; width: ${cfg.w}px; height: ${cfg.h}px; cursor: move; user-select: none; z-index: 5; transform-origin: center center;`;
+                    shapeEl.innerHTML = `${cfg.svg}<div class="shape-rotate-handle" title="Drag to rotate (hold Shift to snap 15°)" style="position: absolute; left: 50%; top: -20px; transform: translateX(-50%); width: 12px; height: 12px; background: #ffffff; border: 2px solid #6366f1; border-radius: 50%; cursor: grab; box-shadow: 0 1px 3px rgba(0,0,0,0.25);"></div><div class="shape-resize-handle" title="Drag to resize (hold Shift to lock aspect)" style="position: absolute; right: -5px; bottom: -5px; width: 11px; height: 11px; background: #6366f1; border: 2px solid #ffffff; border-radius: 50%; cursor: nwse-resize; box-shadow: 0 1px 3px rgba(0,0,0,0.25);"></div>`;
                     textEdit.appendChild(shapeEl);
                     this.bindShapeInteractions(textEdit, note);
                     persistNote();
@@ -1925,6 +1926,7 @@ class Editor {
                 const shapeColors = ['#6366f1', '#10b981', '#ef4444', '#f59e0b', '#0f172a'];
                 const curW = Math.round(el.offsetWidth || parseFloat(el.style.width) || 100);
                 const curH = Math.round(el.offsetHeight || parseFloat(el.style.height) || 80);
+                const curRot = Math.round(parseFloat(el.getAttribute('data-rotation')) || 0);
                 floatingToolbar.innerHTML = `
                     <div style="display: flex; gap: 4px; border-right: 1px solid var(--border-color); padding-right: 6px; margin-right: 2px;">
                         ${shapeColors.map(c => `
@@ -1934,8 +1936,11 @@ class Editor {
                     <label style="font-size: 0.7rem; color: var(--text-muted); display: inline-flex; align-items: center; gap: 3px;">W
                         <input type="number" id="shape-width-input" min="24" max="900" value="${curW}" style="width: 48px; padding: 2px 4px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-card); color: var(--text-main); font-size: 0.7rem;">
                     </label>
-                    <label style="font-size: 0.7rem; color: var(--text-muted); display: inline-flex; align-items: center; gap: 3px; border-right: 1px solid var(--border-color); padding-right: 6px;">H
+                    <label style="font-size: 0.7rem; color: var(--text-muted); display: inline-flex; align-items: center; gap: 3px;">H
                         <input type="number" id="shape-height-input" min="16" max="900" value="${curH}" style="width: 48px; padding: 2px 4px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-card); color: var(--text-main); font-size: 0.7rem;">
+                    </label>
+                    <label style="font-size: 0.7rem; color: var(--text-muted); display: inline-flex; align-items: center; gap: 3px; border-right: 1px solid var(--border-color); padding-right: 6px;">°
+                        <input type="number" id="shape-rotate-input" min="-360" max="360" value="${curRot}" style="width: 46px; padding: 2px 4px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-card); color: var(--text-main); font-size: 0.7rem;">
                     </label>
                     <button class="btn btn-secondary btn-sm" id="btn-element-delete" style="color: var(--color-accent); border-color: var(--color-accent); padding: 2px 6px; font-size: 0.7rem; display: flex; align-items: center; gap: 4px;">
                         <i data-lucide="trash-2" style="width: 12px; height: 12px;"></i>Delete
@@ -1957,12 +1962,15 @@ class Editor {
                         }
                         const handle = activeSelectedElement.querySelector('.shape-resize-handle');
                         if (handle) handle.style.background = color;
+                        const rotHandle = activeSelectedElement.querySelector('.shape-rotate-handle');
+                        if (rotHandle) rotHandle.style.borderColor = color;
                         persistNote();
                     });
                 });
 
                 const wInput = floatingToolbar.querySelector('#shape-width-input');
                 const hInput = floatingToolbar.querySelector('#shape-height-input');
+                const rotInput = floatingToolbar.querySelector('#shape-rotate-input');
                 if (wInput) {
                     wInput.addEventListener('input', () => {
                         const val = Math.max(24, Math.min(900, parseInt(wInput.value, 10) || 24));
@@ -1974,6 +1982,15 @@ class Editor {
                     hInput.addEventListener('input', () => {
                         const val = Math.max(16, Math.min(900, parseInt(hInput.value, 10) || 16));
                         activeSelectedElement.style.height = `${val}px`;
+                        persistNote();
+                    });
+                }
+                if (rotInput) {
+                    rotInput.addEventListener('input', () => {
+                        const val = parseFloat(rotInput.value) || 0;
+                        activeSelectedElement.style.transformOrigin = 'center center';
+                        activeSelectedElement.style.transform = `rotate(${val}deg)`;
+                        activeSelectedElement.setAttribute('data-rotation', String(val));
                         persistNote();
                     });
                 }
@@ -2345,10 +2362,19 @@ class Editor {
                 svg.setAttribute('preserveAspectRatio', 'none');
             }
 
+            if (!shapeEl.querySelector('.shape-rotate-handle')) {
+                const rotHandle = document.createElement('div');
+                rotHandle.className = 'shape-rotate-handle';
+                rotHandle.title = 'Drag to rotate (hold Shift to snap 15°)';
+                rotHandle.style.cssText = 'position: absolute; left: 50%; top: -20px; transform: translateX(-50%); width: 12px; height: 12px; background: #ffffff; border: 2px solid #6366f1; border-radius: 50%; cursor: grab; box-shadow: 0 1px 3px rgba(0,0,0,0.25);';
+                shapeEl.appendChild(rotHandle);
+            }
+            shapeEl.style.transformOrigin = 'center center';
+
             if (!shapeEl.querySelector('.shape-resize-handle')) {
                 const handle = document.createElement('div');
                 handle.className = 'shape-resize-handle';
-                handle.title = 'Drag to resize';
+                handle.title = 'Drag to resize (hold Shift to lock aspect)';
                 handle.style.cssText = 'position: absolute; right: -5px; bottom: -5px; width: 11px; height: 11px; background: #6366f1; border: 2px solid #ffffff; border-radius: 50%; cursor: nwse-resize; box-shadow: 0 1px 3px rgba(0,0,0,0.25);';
                 shapeEl.appendChild(handle);
             }
@@ -2358,7 +2384,7 @@ class Editor {
             if (shapeEl.dataset.shapeWired) return;
             shapeEl.dataset.shapeWired = 'true';
 
-            const startDragOrResize = (clientX, clientY, isResize) => {
+            const startTransform = (clientX, clientY, mode) => {
                 const startX = clientX;
                 const startY = clientY;
                 const startLeft = parseFloat(shapeEl.style.left) || shapeEl.offsetLeft || 0;
@@ -2366,11 +2392,24 @@ class Editor {
                 const startW = shapeEl.offsetWidth || parseFloat(shapeEl.style.width) || 100;
                 const startH = shapeEl.offsetHeight || parseFloat(shapeEl.style.height) || 80;
                 const aspect = startW / Math.max(1, startH);
+                const rect = shapeEl.getBoundingClientRect();
+                const centerX = rect.left + rect.width / 2;
+                const centerY = rect.top + rect.height / 2;
 
                 const onMove = (mx, my, shiftKey) => {
                     const dx = mx - startX;
                     const dy = my - startY;
-                    if (isResize) {
+                    if (mode === 'rotate') {
+                        let deg = Math.round(Math.atan2(my - centerY, mx - centerX) * (180 / Math.PI) + 90);
+                        deg = ((deg % 360) + 360) % 360;
+                        if (shiftKey) {
+                            deg = (Math.round(deg / 15) * 15) % 360;
+                        }
+                        shapeEl.style.transform = `rotate(${deg}deg)`;
+                        shapeEl.setAttribute('data-rotation', String(deg));
+                        const rotInput = document.getElementById('shape-rotate-input');
+                        if (rotInput) rotInput.value = String(deg);
+                    } else if (mode === 'resize') {
                         let newW = Math.max(24, Math.round(startW + dx));
                         let newH = Math.max(16, Math.round(startH + dy));
                         if (shiftKey) {
@@ -2411,18 +2450,24 @@ class Editor {
                 document.addEventListener('touchend', cleanup);
             };
 
+            const getMode = (target) => {
+                if (target.closest('.shape-rotate-handle')) return 'rotate';
+                if (target.closest('.shape-resize-handle')) return 'resize';
+                return 'drag';
+            };
+
             shapeEl.addEventListener('mousedown', (e) => {
                 if (e.button !== 0) return;
                 e.preventDefault();
                 e.stopPropagation();
-                startDragOrResize(e.clientX, e.clientY, Boolean(e.target.closest('.shape-resize-handle')));
+                startTransform(e.clientX, e.clientY, getMode(e.target));
             });
 
             shapeEl.addEventListener('touchstart', (e) => {
                 if (e.touches.length === 0) return;
                 e.stopPropagation();
                 const t = e.touches[0];
-                startDragOrResize(t.clientX, t.clientY, Boolean(e.target.closest('.shape-resize-handle')));
+                startTransform(t.clientX, t.clientY, getMode(e.target));
             }, { passive: false });
         });
     }
