@@ -449,6 +449,7 @@ class Editor {
         const textEdit = document.getElementById('note-text-edit');
         if (textEdit) {
             this.bindStickyNoteDragging(textEdit, note);
+            this.bindShapeInteractions(textEdit, note);
         }
     }
 
@@ -731,13 +732,13 @@ class Editor {
         const insertShapeBtn = document.getElementById('format-insert-shape');
         const shapePopover = document.getElementById('shape-grid-popover');
         if (insertShapeBtn && shapePopover) {
-            const shapeSvgMap = {
-                rect: '<svg width="110" height="70" viewBox="0 0 110 70" style="display: block;"><rect x="4" y="4" width="102" height="62" rx="4" fill="rgba(99, 102, 241, 0.1)" stroke="#6366f1" stroke-width="2.5"/></svg>',
-                circle: '<svg width="80" height="80" viewBox="0 0 80 80" style="display: block;"><circle cx="40" cy="40" r="35" fill="rgba(99, 102, 241, 0.1)" stroke="#6366f1" stroke-width="2.5"/></svg>',
-                triangle: '<svg width="90" height="80" viewBox="0 0 90 80" style="display: block;"><polygon points="45,5 85,74 5,74" fill="rgba(99, 102, 241, 0.1)" stroke="#6366f1" stroke-width="2.5" stroke-linejoin="round"/></svg>',
-                rhombus: '<svg width="90" height="80" viewBox="0 0 90 80" style="display: block;"><polygon points="45,4 86,40 45,76 4,40" fill="rgba(99, 102, 241, 0.1)" stroke="#6366f1" stroke-width="2.5" stroke-linejoin="round"/></svg>',
-                line: '<svg width="120" height="24" viewBox="0 0 120 24" style="display: block;"><line x1="4" y1="12" x2="116" y2="12" stroke="#6366f1" stroke-width="2.5" stroke-linecap="round"/></svg>',
-                arrow: '<svg width="120" height="32" viewBox="0 0 120 32" style="display: block;"><line x1="4" y1="16" x2="108" y2="16" stroke="#6366f1" stroke-width="2.5" stroke-linecap="round"/><polyline points="98,7 112,16 98,25" fill="none" stroke="#6366f1" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+            const shapeDefaults = {
+                rect: { w: 130, h: 80, svg: '<svg width="100%" height="100%" viewBox="0 0 110 70" preserveAspectRatio="none" style="display: block;"><rect x="3" y="3" width="104" height="64" rx="4" fill="rgba(99, 102, 241, 0.1)" stroke="#6366f1" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>' },
+                circle: { w: 90, h: 90, svg: '<svg width="100%" height="100%" viewBox="0 0 80 80" preserveAspectRatio="none" style="display: block;"><ellipse cx="40" cy="40" rx="36" ry="36" fill="rgba(99, 102, 241, 0.1)" stroke="#6366f1" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>' },
+                triangle: { w: 100, h: 88, svg: '<svg width="100%" height="100%" viewBox="0 0 90 80" preserveAspectRatio="none" style="display: block;"><polygon points="45,4 86,75 4,75" fill="rgba(99, 102, 241, 0.1)" stroke="#6366f1" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>' },
+                rhombus: { w: 100, h: 90, svg: '<svg width="100%" height="100%" viewBox="0 0 90 80" preserveAspectRatio="none" style="display: block;"><polygon points="45,4 86,40 45,76 4,40" fill="rgba(99, 102, 241, 0.1)" stroke="#6366f1" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>' },
+                line: { w: 140, h: 28, svg: '<svg width="100%" height="100%" viewBox="0 0 120 24" preserveAspectRatio="none" style="display: block;"><line x1="4" y1="12" x2="116" y2="12" stroke="#6366f1" stroke-width="2.5" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>' },
+                arrow: { w: 140, h: 36, svg: '<svg width="100%" height="100%" viewBox="0 0 120 32" preserveAspectRatio="none" style="display: block;"><line x1="4" y1="16" x2="108" y2="16" stroke="#6366f1" stroke-width="2.5" stroke-linecap="round" vector-effect="non-scaling-stroke"/><polyline points="98,7 112,16 98,25" fill="none" stroke="#6366f1" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>' }
             };
 
             insertShapeBtn.addEventListener('mousedown', (e) => {
@@ -764,13 +765,31 @@ class Editor {
                 opt.addEventListener('click', (e) => {
                     e.stopPropagation();
                     const shapeType = opt.getAttribute('data-shape');
-                    const svg = shapeSvgMap[shapeType];
+                    const cfg = shapeDefaults[shapeType];
                     shapePopover.classList.add('hidden');
-                    if (!svg) return;
+                    if (!cfg) return;
 
                     restoreEditorSelection();
-                    const html = `<span class="note-shape-inline" contenteditable="false" style="display: inline-block; vertical-align: middle; margin: 6px;">${svg}</span>&nbsp;`;
-                    document.execCommand('insertHTML', false, html);
+                    const editorRect = textEdit.getBoundingClientRect();
+                    let topPos = 40;
+                    let leftPos = 40;
+                    const sel = window.getSelection();
+                    if (sel && sel.rangeCount > 0 && textEdit.contains(sel.anchorNode)) {
+                        const r = sel.getRangeAt(0).getBoundingClientRect();
+                        if (r.top || r.left) {
+                            topPos = Math.max(10, Math.round(r.bottom - editorRect.top + 8));
+                            leftPos = Math.max(10, Math.round(r.left - editorRect.left));
+                        }
+                    }
+
+                    const shapeEl = document.createElement('div');
+                    shapeEl.className = 'note-shape-inline';
+                    shapeEl.setAttribute('contenteditable', 'false');
+                    shapeEl.setAttribute('data-shape', shapeType);
+                    shapeEl.style.cssText = `position: absolute; left: ${leftPos}px; top: ${topPos}px; width: ${cfg.w}px; height: ${cfg.h}px; cursor: move; user-select: none; z-index: 5;`;
+                    shapeEl.innerHTML = `${cfg.svg}<div class="shape-resize-handle" title="Drag to resize" style="position: absolute; right: -5px; bottom: -5px; width: 11px; height: 11px; background: #6366f1; border: 2px solid #ffffff; border-radius: 50%; cursor: nwse-resize; box-shadow: 0 1px 3px rgba(0,0,0,0.25);"></div>`;
+                    textEdit.appendChild(shapeEl);
+                    this.bindShapeInteractions(textEdit, note);
                     persistNote();
                 });
             });
@@ -1902,6 +1921,62 @@ class Editor {
                         <i data-lucide="trash-2" style="width: 12px; height: 12px;"></i>Delete Image
                     </button>
                 `;
+            } else if (type === 'shape') {
+                const shapeColors = ['#6366f1', '#10b981', '#ef4444', '#f59e0b', '#0f172a'];
+                const curW = Math.round(el.offsetWidth || parseFloat(el.style.width) || 100);
+                const curH = Math.round(el.offsetHeight || parseFloat(el.style.height) || 80);
+                floatingToolbar.innerHTML = `
+                    <div style="display: flex; gap: 4px; border-right: 1px solid var(--border-color); padding-right: 6px; margin-right: 2px;">
+                        ${shapeColors.map(c => `
+                            <div class="shape-color-swatch" style="background-color: ${c}; width: 14px; height: 14px; border-radius: 50%; cursor: pointer; border: 1px solid rgba(0,0,0,0.2);" data-color="${c}"></div>
+                        `).join('')}
+                    </div>
+                    <label style="font-size: 0.7rem; color: var(--text-muted); display: inline-flex; align-items: center; gap: 3px;">W
+                        <input type="number" id="shape-width-input" min="24" max="900" value="${curW}" style="width: 48px; padding: 2px 4px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-card); color: var(--text-main); font-size: 0.7rem;">
+                    </label>
+                    <label style="font-size: 0.7rem; color: var(--text-muted); display: inline-flex; align-items: center; gap: 3px; border-right: 1px solid var(--border-color); padding-right: 6px;">H
+                        <input type="number" id="shape-height-input" min="16" max="900" value="${curH}" style="width: 48px; padding: 2px 4px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-card); color: var(--text-main); font-size: 0.7rem;">
+                    </label>
+                    <button class="btn btn-secondary btn-sm" id="btn-element-delete" style="color: var(--color-accent); border-color: var(--color-accent); padding: 2px 6px; font-size: 0.7rem; display: flex; align-items: center; gap: 4px;">
+                        <i data-lucide="trash-2" style="width: 12px; height: 12px;"></i>Delete
+                    </button>
+                `;
+
+                floatingToolbar.querySelectorAll('.shape-color-swatch').forEach(swatch => {
+                    swatch.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const color = swatch.getAttribute('data-color');
+                        const svg = activeSelectedElement.querySelector('svg');
+                        if (svg) {
+                            svg.querySelectorAll('[stroke]').forEach(node => node.setAttribute('stroke', color));
+                            svg.querySelectorAll('[fill]').forEach(node => {
+                                if (node.getAttribute('fill') !== 'none') {
+                                    node.setAttribute('fill', `${color}1a`);
+                                }
+                            });
+                        }
+                        const handle = activeSelectedElement.querySelector('.shape-resize-handle');
+                        if (handle) handle.style.background = color;
+                        persistNote();
+                    });
+                });
+
+                const wInput = floatingToolbar.querySelector('#shape-width-input');
+                const hInput = floatingToolbar.querySelector('#shape-height-input');
+                if (wInput) {
+                    wInput.addEventListener('input', () => {
+                        const val = Math.max(24, Math.min(900, parseInt(wInput.value, 10) || 24));
+                        activeSelectedElement.style.width = `${val}px`;
+                        persistNote();
+                    });
+                }
+                if (hInput) {
+                    hInput.addEventListener('input', () => {
+                        const val = Math.max(16, Math.min(900, parseInt(hInput.value, 10) || 16));
+                        activeSelectedElement.style.height = `${val}px`;
+                        persistNote();
+                    });
+                }
             } else if (type === 'table') {
                 floatingToolbar.innerHTML = `
                     <button class="btn btn-secondary btn-sm" id="btn-table-add-row" title="Add Row Below" style="padding: 2px 8px; font-size: 0.7rem; display: flex; align-items: center; gap: 4px;">
@@ -2114,6 +2189,7 @@ class Editor {
         textEdit.addEventListener('click', (e) => {
             const sticky = e.target.closest('.embedded-sticky-note');
             const imgContainer = e.target.closest('.resizable-image-container');
+            const shapeEl = e.target.closest('.note-shape-inline');
             const table = e.target.closest('.note-table') || e.target.closest('table');
             
             if (sticky) {
@@ -2124,6 +2200,10 @@ class Editor {
                 e.stopPropagation();
                 activeTableCell = null;
                 showFloatingToolbar(imgContainer, 'image');
+            } else if (shapeEl) {
+                e.stopPropagation();
+                activeTableCell = null;
+                showFloatingToolbar(shapeEl, 'shape');
             } else if (table) {
                 e.stopPropagation();
                 activeTableCell = e.target.closest('td, th');
@@ -2243,6 +2323,108 @@ class Editor {
             }
         });
 
+    }
+
+    bindShapeInteractions(textEdit, note) {
+        textEdit.querySelectorAll('.note-shape-inline').forEach(shapeEl => {
+            shapeEl.setAttribute('contenteditable', 'false');
+            if (!shapeEl.style.position || shapeEl.style.position === 'static') {
+                shapeEl.style.position = 'absolute';
+                if (!shapeEl.style.left) shapeEl.style.left = '40px';
+                if (!shapeEl.style.top) shapeEl.style.top = '40px';
+            }
+            if (!shapeEl.style.width) shapeEl.style.width = `${shapeEl.offsetWidth || 100}px`;
+            if (!shapeEl.style.height) shapeEl.style.height = `${shapeEl.offsetHeight || 80}px`;
+            shapeEl.style.cursor = 'move';
+            shapeEl.style.userSelect = 'none';
+
+            const svg = shapeEl.querySelector('svg');
+            if (svg) {
+                svg.setAttribute('width', '100%');
+                svg.setAttribute('height', '100%');
+                svg.setAttribute('preserveAspectRatio', 'none');
+            }
+
+            if (!shapeEl.querySelector('.shape-resize-handle')) {
+                const handle = document.createElement('div');
+                handle.className = 'shape-resize-handle';
+                handle.title = 'Drag to resize';
+                handle.style.cssText = 'position: absolute; right: -5px; bottom: -5px; width: 11px; height: 11px; background: #6366f1; border: 2px solid #ffffff; border-radius: 50%; cursor: nwse-resize; box-shadow: 0 1px 3px rgba(0,0,0,0.25);';
+                shapeEl.appendChild(handle);
+            }
+
+            shapeEl.removeAttribute('data-shape-wired');
+            delete shapeEl.dataset.shapeWired;
+            if (shapeEl.dataset.shapeWired) return;
+            shapeEl.dataset.shapeWired = 'true';
+
+            const startDragOrResize = (clientX, clientY, isResize) => {
+                const startX = clientX;
+                const startY = clientY;
+                const startLeft = parseFloat(shapeEl.style.left) || shapeEl.offsetLeft || 0;
+                const startTop = parseFloat(shapeEl.style.top) || shapeEl.offsetTop || 0;
+                const startW = shapeEl.offsetWidth || parseFloat(shapeEl.style.width) || 100;
+                const startH = shapeEl.offsetHeight || parseFloat(shapeEl.style.height) || 80;
+                const aspect = startW / Math.max(1, startH);
+
+                const onMove = (mx, my, shiftKey) => {
+                    const dx = mx - startX;
+                    const dy = my - startY;
+                    if (isResize) {
+                        let newW = Math.max(24, Math.round(startW + dx));
+                        let newH = Math.max(16, Math.round(startH + dy));
+                        if (shiftKey) {
+                            newH = Math.max(16, Math.round(newW / aspect));
+                        }
+                        shapeEl.style.width = `${newW}px`;
+                        shapeEl.style.height = `${newH}px`;
+                        const wInput = document.getElementById('shape-width-input');
+                        const hInput = document.getElementById('shape-height-input');
+                        if (wInput) wInput.value = String(newW);
+                        if (hInput) hInput.value = String(newH);
+                    } else {
+                        shapeEl.style.left = `${Math.max(0, Math.round(startLeft + dx))}px`;
+                        shapeEl.style.top = `${Math.max(0, Math.round(startTop + dy))}px`;
+                    }
+                };
+
+                const onMouseMove = (ev) => onMove(ev.clientX, ev.clientY, ev.shiftKey);
+                const onTouchMove = (ev) => {
+                    if (ev.touches.length > 0) {
+                        onMove(ev.touches[0].clientX, ev.touches[0].clientY, false);
+                        ev.preventDefault();
+                    }
+                };
+                const cleanup = () => {
+                    document.removeEventListener('mousemove', onMouseMove);
+                    document.removeEventListener('mouseup', cleanup);
+                    document.removeEventListener('touchmove', onTouchMove);
+                    document.removeEventListener('touchend', cleanup);
+                    note.content = textEdit.innerHTML;
+                    note.lastEdited = new Date().toISOString();
+                    this.app.saveToLocalStorage();
+                };
+
+                document.addEventListener('mousemove', onMouseMove);
+                document.addEventListener('mouseup', cleanup);
+                document.addEventListener('touchmove', onTouchMove, { passive: false });
+                document.addEventListener('touchend', cleanup);
+            };
+
+            shapeEl.addEventListener('mousedown', (e) => {
+                if (e.button !== 0) return;
+                e.preventDefault();
+                e.stopPropagation();
+                startDragOrResize(e.clientX, e.clientY, Boolean(e.target.closest('.shape-resize-handle')));
+            });
+
+            shapeEl.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 0) return;
+                e.stopPropagation();
+                const t = e.touches[0];
+                startDragOrResize(t.clientX, t.clientY, Boolean(e.target.closest('.shape-resize-handle')));
+            }, { passive: false });
+        });
     }
 
     bindStickyNoteDragging(textEdit, note) {
