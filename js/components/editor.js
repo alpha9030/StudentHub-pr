@@ -1520,6 +1520,7 @@ class Editor {
                                                  (note.template === 'Sticky Notes' ? 'template-sticky' : 'template-classic')));
 
                             const sheetElement = document.getElementById('notebook-sheet-body');
+                            const sheetWidth = sheetElement ? sheetElement.getBoundingClientRect().width : 820;
                             const sheetHtml = sheetElement ? sheetElement.innerHTML : '';
                             const noteTitle = (note.title || 'Untitled Note').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
                             
@@ -1530,23 +1531,33 @@ class Editor {
                                     <link rel="stylesheet" href="style.css?v=2.4.0">
                                     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
                                     <style>
+                                        * {
+                                            -webkit-print-color-adjust: exact !important;
+                                            print-color-adjust: exact !important;
+                                        }
                                         body {
                                             background: white !important;
                                             color: black !important;
-                                            padding: 40px !important;
+                                            padding: 24px !important;
+                                            margin: 0 !important;
                                             font-family: 'Outfit', sans-serif;
                                         }
                                         #notebook-sheet-body {
+                                            position: relative !important;
                                             box-shadow: none !important;
                                             border: none !important;
-                                            margin: 0 !important;
+                                            margin: 0 auto !important;
                                             padding: 0 !important;
                                             background: white !important;
                                             color: black !important;
-                                            width: 100% !important;
+                                            width: ${Math.round(sheetWidth)}px !important;
+                                            max-width: 100% !important;
+                                        }
+                                        #note-text-edit {
+                                            position: relative !important;
                                         }
                                         /* Hide interactive/editing components */
-                                        .sticky-handle, .resize-handle, .canvas-toolbar, .icon-btn {
+                                        .sticky-handle, .resize-handle, .shape-resize-handle, .shape-rotate-handle, .canvas-toolbar, .note-editor-toolbar, .icon-btn, #element-floating-toolbar {
                                             display: none !important;
                                         }
                                     </style>

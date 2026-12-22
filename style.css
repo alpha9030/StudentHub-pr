@@ -5926,6 +5926,7 @@ body.theme-dark #notes-panel .template-sticky {
     
     .sidebar, 
     .hub-header, 
+    .note-editor-toolbar,
     .template-bar, 
     .formatting-bar, 
     .canvas-toolbar, 
@@ -5933,8 +5934,16 @@ body.theme-dark #notes-panel .template-sticky {
     #flowchart-properties-panel,
     #element-floating-toolbar,
     #sticky-color-popover,
+    .sticky-handle,
+    .resize-handle,
+    .shape-resize-handle,
+    .shape-rotate-handle,
     .btn-create-note {
         display: none !important;
+    }
+
+    #note-text-edit {
+        position: relative !important;
     }
     
     .main-hub {
