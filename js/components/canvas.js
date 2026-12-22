@@ -15,6 +15,9 @@ class CanvasBoard {
 
         // Miro Whiteboard state
         this.storageKey = 'studenthub_miro_whiteboard_v1';
+        this.boardsStorageKey = 'studenthub_miro_boards_v1';
+        this.activeBoardStorageKey = 'studenthub_miro_active_board_v1';
+        this.currentBoardId = null;
         this.boardTitle = 'Untitled Board';
         this.items = [];
         this.history = [];
@@ -31,6 +34,12 @@ class CanvasBoard {
         this.zoom = 1;
         this.spacePressed = false;
         this._cleanupFns = [];
+        this.exportPrefs = {
+            format: 'png', // 'png' | 'svg' | 'json'
+            scope: 'fit', // 'fit' | 'view'
+            background: 'solid', // 'solid' | 'grid' | 'transparent'
+            scale: 2 // 1 | 2 | 3
+        };
     }
 
     isShapeTool(tool = this.tool) {
@@ -72,8 +81,15 @@ class CanvasBoard {
 
                 <!-- Top-Left Board Header -->
                 <div class="miro-floating-pill miro-top-left">
-                    <i data-lucide="layout-grid" style="width:16px;height:16px;color:#4f46e5;"></i>
+                    <button class="miro-icon-btn" id="miro-btn-boards" title="Saved Boards & Templates">
+                        <i data-lucide="folder-open" style="width:15px;height:15px;color:#4f46e5;"></i>
+                        <span>Boards</span>
+                    </button>
                     <input type="text" id="miro-board-title" class="miro-board-title" value="${this.escapeAttr(this.boardTitle)}" title="Rename board" />
+                    <button class="miro-icon-btn" id="miro-btn-save" title="Save board (Ctrl+S)">
+                        <i data-lucide="save" style="width:14px;height:14px;"></i>
+                        <span>Save</span>
+                    </button>
                     <span class="miro-status-badge" id="miro-save-status">Saved</span>
                 </div>
 
@@ -92,7 +108,11 @@ class CanvasBoard {
 
                 <!-- Top-Right Board Actions -->
                 <div class="miro-floating-pill miro-top-right">
-                    <button class="miro-icon-btn" id="miro-btn-export" title="Export board as PNG">
+                    <button class="miro-icon-btn" id="miro-btn-save-note" title="Save drawing as a Note in StudentHub">
+                        <i data-lucide="file-plus" style="width:14px;height:14px;color:#4f46e5;"></i>
+                        <span>Save to Notes</span>
+                    </button>
+                    <button class="miro-icon-btn" id="miro-btn-export" title="Export board (PNG, SVG, JSON)">
                         <i data-lucide="download" style="width:14px;height:14px;"></i>
                         <span>Export</span>
                     </button>
@@ -192,6 +212,72 @@ class CanvasBoard {
                     <button class="miro-icon-btn miro-zoom-label" id="miro-btn-zoom-reset" title="Reset zoom to 100%">100%</button>
                     <button class="miro-icon-btn" id="miro-btn-zoom-in" title="Zoom in"><i data-lucide="plus" style="width:14px;height:14px;"></i></button>
                 </div>
+
+                <!-- Saved Boards Modal -->
+                <div class="miro-modal-backdrop" id="miro-boards-modal">
+                    <div class="miro-modal">
+                        <div class="miro-modal-header">
+                            <span>Saved Boards</span>
+                            <div style="display:flex;gap:6px;align-items:center;">
+                                <button class="miro-icon-btn" id="miro-btn-import-json" title="Import .json board file"><i data-lucide="upload" style="width:14px;height:14px;"></i><span>Import JSON</span></button>
+                                <input type="file" id="miro-import-file" accept=".json,application/json" style="display:none;" />
+                                <button class="miro-primary-btn" id="miro-btn-new-board" style="padding:6px 10px;font-size:0.78rem;"><i data-lucide="plus" style="width:14px;height:14px;"></i><span>New Board</span></button>
+                                <button class="miro-icon-btn" id="miro-close-boards"><i data-lucide="x" style="width:16px;height:16px;"></i></button>
+                            </div>
+                        </div>
+                        <div class="miro-boards-grid" id="miro-boards-list"></div>
+                    </div>
+                </div>
+
+                <!-- Export Options Modal -->
+                <div class="miro-modal-backdrop" id="miro-export-modal">
+                    <div class="miro-modal" style="max-width:420px;">
+                        <div class="miro-modal-header">
+                            <span>Export Drawing Canvas</span>
+                            <button class="miro-icon-btn" id="miro-close-export"><i data-lucide="x" style="width:16px;height:16px;"></i></button>
+                        </div>
+
+                        <div class="miro-form-row">
+                            <span class="miro-form-label">Format</span>
+                            <div class="miro-seg-group" data-exp-group="format">
+                                <button class="miro-seg-btn active" data-exp-val="png">PNG Image</button>
+                                <button class="miro-seg-btn" data-exp-val="svg">SVG Vector</button>
+                                <button class="miro-seg-btn" data-exp-val="json">JSON Board</button>
+                            </div>
+                        </div>
+
+                        <div class="miro-form-row" id="miro-exp-scope-row">
+                            <span class="miro-form-label">Export Area</span>
+                            <div class="miro-seg-group" data-exp-group="scope">
+                                <button class="miro-seg-btn active" data-exp-val="fit">Fit All Content</button>
+                                <button class="miro-seg-btn" data-exp-val="view">Current View</button>
+                            </div>
+                        </div>
+
+                        <div class="miro-form-row" id="miro-exp-bg-row">
+                            <span class="miro-form-label">Background</span>
+                            <div class="miro-seg-group" data-exp-group="background">
+                                <button class="miro-seg-btn active" data-exp-val="solid">Solid</button>
+                                <button class="miro-seg-btn" data-exp-val="grid">Dotted Grid</button>
+                                <button class="miro-seg-btn" data-exp-val="transparent">Transparent</button>
+                            </div>
+                        </div>
+
+                        <div class="miro-form-row" id="miro-exp-scale-row">
+                            <span class="miro-form-label">Resolution (PNG)</span>
+                            <div class="miro-seg-group" data-exp-group="scale">
+                                <button class="miro-seg-btn" data-exp-val="1">1x</button>
+                                <button class="miro-seg-btn active" data-exp-val="2">2x (HD)</button>
+                                <button class="miro-seg-btn" data-exp-val="3">3x (Print)</button>
+                            </div>
+                        </div>
+
+                        <button class="miro-primary-btn" id="miro-btn-run-export">
+                            <i data-lucide="download" style="width:15px;height:15px;"></i>
+                            <span>Download Export</span>
+                        </button>
+                    </div>
+                </div>
             </div>
         `;
 
@@ -276,36 +362,92 @@ class CanvasBoard {
         if (redoBtn) redoBtn.disabled = this.historyIndex >= this.history.length - 1;
     }
 
-    saveBoardState() {
+    getSavedBoards() {
         try {
+            const raw = localStorage.getItem(this.boardsStorageKey);
+            const parsed = raw ? JSON.parse(raw) : [];
+            return Array.isArray(parsed) ? parsed : [];
+        } catch (_) {
+            return [];
+        }
+    }
+
+    setSavedBoards(boards) {
+        try {
+            localStorage.setItem(this.boardsStorageKey, JSON.stringify(boards));
+        } catch (_) { /* ignore quota errors */ }
+    }
+
+    saveBoardState(explicit = false) {
+        try {
+            if (!this.currentBoardId) {
+                this.currentBoardId = 'board_' + Date.now().toString(36);
+            }
             const payload = {
-                title: this.boardTitle,
+                id: this.currentBoardId,
+                title: this.boardTitle || 'Untitled Board',
                 panX: this.panX,
                 panY: this.panY,
                 zoom: this.zoom,
-                items: this.items
+                items: this.items,
+                updatedAt: new Date().toISOString()
             };
             localStorage.setItem(this.storageKey, JSON.stringify(payload));
+            localStorage.setItem(this.activeBoardStorageKey, this.currentBoardId);
+
+            // Persist into multi-board library
+            const boards = this.getSavedBoards();
+            const thumb = this.generateBoardThumbnail();
+            const entry = { ...payload, thumbnail: thumb };
+            const idx = boards.findIndex(b => b.id === this.currentBoardId);
+            if (idx >= 0) boards[idx] = entry;
+            else boards.unshift(entry);
+            this.setSavedBoards(boards.slice(0, 30));
+
             const badge = this.shell?.querySelector('#miro-save-status');
             if (badge) {
-                badge.textContent = 'Saved';
+                const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                badge.textContent = explicit ? `Saved • ${timeStr}` : 'Saved';
             }
         } catch (_) { /* ignore quota errors */ }
     }
 
     loadBoardState() {
         try {
-            const raw = localStorage.getItem(this.storageKey);
-            if (!raw) return;
-            const data = JSON.parse(raw);
-            if (data && Array.isArray(data.items)) {
-                this.items = data.items;
-                this.boardTitle = data.title || 'Untitled Board';
-                this.panX = typeof data.panX === 'number' ? data.panX : 0;
-                this.panY = typeof data.panY === 'number' ? data.panY : 0;
-                this.zoom = typeof data.zoom === 'number' ? data.zoom : 1;
+            const boards = this.getSavedBoards();
+            const activeId = localStorage.getItem(this.activeBoardStorageKey);
+            let board = boards.find(b => b.id === activeId) || boards[0];
+
+            if (!board) {
+                const legacyRaw = localStorage.getItem(this.storageKey);
+                if (legacyRaw) board = JSON.parse(legacyRaw);
+            }
+
+            if (board && Array.isArray(board.items)) {
+                this.currentBoardId = board.id || ('board_' + Date.now().toString(36));
+                this.items = board.items;
+                this.boardTitle = board.title || 'Untitled Board';
+                this.panX = typeof board.panX === 'number' ? board.panX : 0;
+                this.panY = typeof board.panY === 'number' ? board.panY : 0;
+                this.zoom = typeof board.zoom === 'number' ? board.zoom : 1;
+            } else {
+                this.currentBoardId = 'board_' + Date.now().toString(36);
             }
         } catch (_) { /* ignore corrupt storage */ }
+    }
+
+    generateBoardThumbnail() {
+        if (!this.canvas || this.items.length === 0) return '';
+        try {
+            const off = document.createElement('canvas');
+            off.width = 320;
+            off.height = 180;
+            const octx = off.getContext('2d');
+            this.renderSceneToContext(octx, 320, 180, 'fit', 'solid', 1);
+            return off.toDataURL('image/png');
+        } catch (_) {
+            return '';
+        }
     }
 
     updateToolUI() {
@@ -452,7 +594,44 @@ class CanvasBoard {
             this.renderBoard();
         });
         shell.querySelector('#miro-btn-fit').addEventListener('click', () => this.fitToScreen());
-        shell.querySelector('#miro-btn-export').addEventListener('click', () => this.exportPNG());
+        shell.querySelector('#miro-btn-save').addEventListener('click', () => this.saveBoardState(true));
+        shell.querySelector('#miro-btn-boards').addEventListener('click', () => this.openBoardsModal());
+        shell.querySelector('#miro-btn-save-note').addEventListener('click', () => this.saveBoardToNotes());
+        shell.querySelector('#miro-btn-export').addEventListener('click', () => this.openExportModal());
+
+        // Saved Boards modal controls
+        shell.querySelector('#miro-close-boards').addEventListener('click', () => {
+            shell.querySelector('#miro-boards-modal').classList.remove('open');
+        });
+        shell.querySelector('#miro-boards-modal').addEventListener('click', (e) => {
+            if (e.target.id === 'miro-boards-modal') e.target.classList.remove('open');
+        });
+        shell.querySelector('#miro-btn-new-board').addEventListener('click', () => this.createNewBoard());
+        const importInput = shell.querySelector('#miro-import-file');
+        shell.querySelector('#miro-btn-import-json').addEventListener('click', () => importInput.click());
+        importInput.addEventListener('change', (e) => {
+            const file = e.target.files?.[0];
+            if (file) this.importBoardJSON(file);
+            importInput.value = '';
+        });
+
+        // Export modal controls
+        shell.querySelector('#miro-close-export').addEventListener('click', () => {
+            shell.querySelector('#miro-export-modal').classList.remove('open');
+        });
+        shell.querySelector('#miro-export-modal').addEventListener('click', (e) => {
+            if (e.target.id === 'miro-export-modal') e.target.classList.remove('open');
+        });
+        shell.querySelectorAll('[data-exp-group] .miro-seg-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const group = btn.parentElement.getAttribute('data-exp-group');
+                const val = btn.getAttribute('data-exp-val');
+                this.exportPrefs[group] = group === 'scale' ? parseInt(val, 10) : val;
+                btn.parentElement.querySelectorAll('.miro-seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+                this.syncExportModalRows();
+            });
+        });
+        shell.querySelector('#miro-btn-run-export').addEventListener('click', () => this.runConfiguredExport());
         shell.querySelector('#miro-btn-clear').addEventListener('click', () => {
             if (this.items.length === 0) return;
             this.items = [];
@@ -810,6 +989,11 @@ class CanvasBoard {
                 return;
             }
 
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+                e.preventDefault();
+                this.saveBoardState(true);
+                return;
+            }
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
                 e.preventDefault();
                 if (e.shiftKey) this.redo(); else this.undo();
@@ -1281,12 +1465,337 @@ class CanvasBoard {
         ctx.restore();
     }
 
-    exportPNG() {
-        if (!this.canvas) return;
+    openBoardsModal() {
+        if (!this.shell) return;
+        this.saveBoardState();
+        const modal = this.shell.querySelector('#miro-boards-modal');
+        const list = this.shell.querySelector('#miro-boards-list');
+        const boards = this.getSavedBoards();
+
+        if (boards.length === 0) {
+            list.innerHTML = `<div style="opacity:0.7;font-size:0.85rem;">No saved boards yet. Draw something and click Save!</div>`;
+        } else {
+            list.innerHTML = boards.map(b => `
+                <div class="miro-board-card ${b.id === this.currentBoardId ? 'active' : ''}" data-board-id="${this.escapeAttr(b.id)}">
+                    ${b.thumbnail ? `<img class="miro-board-thumb" src="${b.thumbnail}" alt="${this.escapeAttr(b.title)}" />` : `<div class="miro-board-thumb" style="display:flex;align-items:center;justify-content:center;font-size:0.78rem;opacity:0.5;">Empty Board</div>`}
+                    <div style="padding:10px;display:flex;flex-direction:column;gap:6px;">
+                        <div style="font-weight:700;font-size:0.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${this.escapeAttr(b.title || 'Untitled Board')}</div>
+                        <div style="font-size:0.72rem;opacity:0.65;">${(b.items || []).length} items • ${b.updatedAt ? new Date(b.updatedAt).toLocaleDateString() : 'Saved'}</div>
+                        <div style="display:flex;gap:6px;margin-top:2px;">
+                            <button class="miro-primary-btn" data-open-board="${this.escapeAttr(b.id)}" style="flex:1;padding:5px 8px;font-size:0.75rem;">Open</button>
+                            <button class="miro-icon-btn" data-del-board="${this.escapeAttr(b.id)}" title="Delete board" style="color:#ef4444;"><i data-lucide="trash-2" style="width:13px;height:13px;"></i></button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+
+            list.querySelectorAll('[data-open-board]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const id = btn.getAttribute('data-open-board');
+                    this.switchToBoard(id);
+                    modal.classList.remove('open');
+                });
+            });
+            list.querySelectorAll('[data-del-board]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const id = btn.getAttribute('data-del-board');
+                    const remaining = this.getSavedBoards().filter(b => b.id !== id);
+                    this.setSavedBoards(remaining);
+                    if (id === this.currentBoardId) {
+                        if (remaining.length > 0) this.switchToBoard(remaining[0].id);
+                        else this.createNewBoard();
+                    }
+                    this.openBoardsModal();
+                });
+            });
+        }
+        modal.classList.add('open');
+    }
+
+    createNewBoard() {
+        this.saveBoardState();
+        this.currentBoardId = 'board_' + Date.now().toString(36);
+        this.boardTitle = 'Untitled Board';
+        this.items = [];
+        this.selectedId = null;
+        this.panX = 0;
+        this.panY = 0;
+        this.zoom = 1;
+        this.history = [];
+        this.historyIndex = -1;
+        this.pushHistory(true);
+        const titleInput = this.shell?.querySelector('#miro-board-title');
+        if (titleInput) titleInput.value = this.boardTitle;
+        this.saveBoardState();
+        this.updateToolUI();
+        this.renderBoard();
+        this.shell?.querySelector('#miro-boards-modal')?.classList.remove('open');
+    }
+
+    switchToBoard(boardId) {
+        const board = this.getSavedBoards().find(b => b.id === boardId);
+        if (!board) return;
+        this.currentBoardId = board.id;
+        this.boardTitle = board.title || 'Untitled Board';
+        this.items = Array.isArray(board.items) ? JSON.parse(JSON.stringify(board.items)) : [];
+        this.panX = typeof board.panX === 'number' ? board.panX : 0;
+        this.panY = typeof board.panY === 'number' ? board.panY : 0;
+        this.zoom = typeof board.zoom === 'number' ? board.zoom : 1;
+        this.selectedId = null;
+        this.history = [];
+        this.historyIndex = -1;
+        this.pushHistory(true);
+        localStorage.setItem(this.activeBoardStorageKey, this.currentBoardId);
+        const titleInput = this.shell?.querySelector('#miro-board-title');
+        if (titleInput) titleInput.value = this.boardTitle;
+        this.updateToolUI();
+        this.renderBoard();
+    }
+
+    importBoardJSON(file) {
+        const reader = new FileReader();
+        reader.onload = () => {
+            try {
+                const data = JSON.parse(reader.result);
+                if (!data || !Array.isArray(data.items)) {
+                    alert('Invalid whiteboard JSON file.');
+                    return;
+                }
+                this.currentBoardId = 'board_' + Date.now().toString(36);
+                this.boardTitle = data.title || file.name.replace(/\.json$/i, '') || 'Imported Board';
+                this.items = data.items;
+                this.panX = typeof data.panX === 'number' ? data.panX : 0;
+                this.panY = typeof data.panY === 'number' ? data.panY : 0;
+                this.zoom = typeof data.zoom === 'number' ? data.zoom : 1;
+                this.selectedId = null;
+                this.history = [];
+                this.historyIndex = -1;
+                this.pushHistory(true);
+                const titleInput = this.shell?.querySelector('#miro-board-title');
+                if (titleInput) titleInput.value = this.boardTitle;
+                this.saveBoardState(true);
+                this.updateToolUI();
+                this.renderBoard();
+                this.shell?.querySelector('#miro-boards-modal')?.classList.remove('open');
+            } catch (_) {
+                alert('Could not parse JSON file.');
+            }
+        };
+        reader.readAsText(file);
+    }
+
+    saveBoardToNotes() {
+        if (!this.app || !Array.isArray(this.app.notes)) return;
+        const dataUrl = this.renderExportDataURL('fit', 'solid', 2);
+        const title = `${this.boardTitle || 'Whiteboard'} (Drawing)`;
+        const note = {
+            id: 'note_' + Date.now(),
+            title,
+            folderId: this.app.activeFolderId || (this.app.folders?.[0]?.id ?? 'general'),
+            category: 'Whiteboard',
+            tags: ['whiteboard', 'drawing'],
+            content: `<h3>${this.escapeAttr(this.boardTitle || 'Whiteboard')}</h3><p>Saved from Drawing Canvas on ${new Date().toLocaleString()}.</p><p><img src="${dataUrl}" alt="${this.escapeAttr(title)}" style="max-width:100%;border-radius:10px;border:1px solid var(--border-color);" /></p>`,
+            drawingData: dataUrl,
+            updatedAt: new Date().toISOString()
+        };
+        this.app.notes.unshift(note);
+        this.app.activeNote = note;
+        if (typeof this.app.saveToLocalStorage === 'function') {
+            this.app.saveToLocalStorage();
+        }
+        const badge = this.shell?.querySelector('#miro-save-status');
+        if (badge) badge.textContent = 'Saved to Notes';
+    }
+
+    openExportModal() {
+        if (!this.shell) return;
+        this.syncExportModalRows();
+        this.shell.querySelector('#miro-export-modal').classList.add('open');
+    }
+
+    syncExportModalRows() {
+        if (!this.shell) return;
+        const fmt = this.exportPrefs.format;
+        this.shell.querySelector('#miro-exp-scope-row').style.display = fmt === 'json' ? 'none' : 'flex';
+        this.shell.querySelector('#miro-exp-bg-row').style.display = fmt === 'json' ? 'none' : 'flex';
+        this.shell.querySelector('#miro-exp-scale-row').style.display = fmt === 'png' ? 'flex' : 'none';
+    }
+
+    runConfiguredExport() {
+        const { format, scope, background, scale } = this.exportPrefs;
+        if (format === 'json') {
+            this.exportJSON();
+        } else if (format === 'svg') {
+            this.exportSVG(scope, background);
+        } else {
+            this.exportPNG(scope, background, scale);
+        }
+        this.shell?.querySelector('#miro-export-modal')?.classList.remove('open');
+    }
+
+    getContentBounds() {
+        if (this.items.length === 0) return { x: 0, y: 0, w: 800, h: 500 };
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        for (const item of this.items) {
+            const b = this.getItemBounds(item);
+            minX = Math.min(minX, b.x);
+            minY = Math.min(minY, b.y);
+            maxX = Math.max(maxX, b.x + b.w);
+            maxY = Math.max(maxY, b.y + b.h);
+        }
+        const pad = 48;
+        return {
+            x: minX - pad,
+            y: minY - pad,
+            w: Math.max(200, maxX - minX + pad * 2),
+            h: Math.max(150, maxY - minY + pad * 2)
+        };
+    }
+
+    renderSceneToContext(ctx, width, height, scope, background, scale) {
+        const isDark = document.body.classList.contains('dark-mode') || document.documentElement.getAttribute('data-theme') === 'dark';
+        ctx.save();
+        ctx.setTransform(scale, 0, 0, scale, 0, 0);
+
+        if (background !== 'transparent') {
+            ctx.fillStyle = isDark ? '#131622' : '#f8fafc';
+            ctx.fillRect(0, 0, width, height);
+        }
+
+        if (scope === 'fit') {
+            const b = this.getContentBounds();
+            const fitScale = Math.min(width / b.w, height / b.h);
+            const ox = (width - b.w * fitScale) / 2 - b.x * fitScale;
+            const oy = (height - b.h * fitScale) / 2 - b.y * fitScale;
+            if (background === 'grid') {
+                const prevPanX = this.panX, prevPanY = this.panY, prevZoom = this.zoom;
+                this.panX = ox; this.panY = oy; this.zoom = fitScale;
+                this.drawDottedGrid(ctx, width, height);
+                this.panX = prevPanX; this.panY = prevPanY; this.zoom = prevZoom;
+            }
+            ctx.translate(ox, oy);
+            ctx.scale(fitScale, fitScale);
+        } else {
+            if (background === 'grid') this.drawDottedGrid(ctx, width, height);
+            ctx.translate(this.panX, this.panY);
+            ctx.scale(this.zoom, this.zoom);
+        }
+
+        for (const item of this.items) {
+            this.drawBoardItem(ctx, item);
+        }
+        ctx.restore();
+    }
+
+    renderExportDataURL(scope = 'fit', background = 'solid', scale = 2) {
+        const rect = this.shell ? this.shell.getBoundingClientRect() : { width: 1200, height: 700 };
+        const b = scope === 'fit' ? this.getContentBounds() : { w: rect.width, h: rect.height };
+        const w = Math.min(4096, Math.max(320, Math.round(b.w)));
+        const h = Math.min(4096, Math.max(240, Math.round(b.h)));
+        const off = document.createElement('canvas');
+        off.width = Math.round(w * scale);
+        off.height = Math.round(h * scale);
+        const octx = off.getContext('2d');
+        this.renderSceneToContext(octx, w, h, scope, background, scale);
+        return off.toDataURL('image/png');
+    }
+
+    exportPNG(scope = 'fit', background = 'solid', scale = 2) {
+        const href = this.renderExportDataURL(scope, background, scale);
+        this.triggerDownload(`${this.safeFileName()}.png`, href);
+    }
+
+    exportSVG(scope = 'fit', background = 'solid') {
+        const rect = this.shell ? this.shell.getBoundingClientRect() : { width: 1200, height: 700 };
+        const b = scope === 'fit' ? this.getContentBounds() : {
+            x: -this.panX / this.zoom,
+            y: -this.panY / this.zoom,
+            w: rect.width / this.zoom,
+            h: rect.height / this.zoom
+        };
+        const isDark = document.body.classList.contains('dark-mode') || document.documentElement.getAttribute('data-theme') === 'dark';
+        const bgColor = isDark ? '#131622' : '#f8fafc';
+        const esc = (s) => this.escapeAttr(s || '');
+
+        const parts = [];
+        if (background !== 'transparent') {
+            parts.push(`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="${bgColor}" />`);
+        }
+
+        for (const item of this.items) {
+            if (item.type === 'frame') {
+                parts.push(`<rect x="${item.x}" y="${item.y}" width="${item.w}" height="${item.h}" fill="rgba(255,255,255,0.45)" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="6 4" />`);
+                parts.push(`<text x="${item.x + 4}" y="${item.y - 8}" font-family="sans-serif" font-size="13" font-weight="700" fill="#475569">${esc(item.title || 'Frame')}</text>`);
+            } else if (item.type === 'sticky') {
+                parts.push(`<rect x="${item.x}" y="${item.y}" width="${item.w}" height="${item.h}" fill="${esc(item.fill || '#fef08a')}" stroke="rgba(15,23,42,0.12)" />`);
+                if (item.text) {
+                    parts.push(`<text x="${item.x + item.w / 2}" y="${item.y + item.h / 2}" text-anchor="middle" dominant-baseline="middle" font-family="sans-serif" font-size="15" fill="#0f172a">${esc(item.text)}</text>`);
+                }
+            } else if (item.type === 'text') {
+                parts.push(`<text x="${item.x + 4}" y="${item.y + (item.fontSize || 18)}" font-family="sans-serif" font-size="${item.fontSize || 18}" fill="${esc(item.color || '#1e293b')}">${esc(item.text || '')}</text>`);
+            } else if (item.type === 'shape') {
+                const fill = item.fill && item.fill !== 'transparent' ? item.fill : 'none';
+                const stroke = item.stroke || '#1e293b';
+                const sw = item.strokeWidth || 2;
+                if (item.shape === 'circle') {
+                    parts.push(`<ellipse cx="${item.x + item.w / 2}" cy="${item.y + item.h / 2}" rx="${item.w / 2}" ry="${item.h / 2}" fill="${esc(fill)}" stroke="${esc(stroke)}" stroke-width="${sw}" />`);
+                } else if (item.shape === 'triangle') {
+                    parts.push(`<polygon points="${item.x + item.w / 2},${item.y} ${item.x},${item.y + item.h} ${item.x + item.w},${item.y + item.h}" fill="${esc(fill)}" stroke="${esc(stroke)}" stroke-width="${sw}" />`);
+                } else if (item.shape === 'rhombus') {
+                    parts.push(`<polygon points="${item.x + item.w / 2},${item.y} ${item.x + item.w},${item.y + item.h / 2} ${item.x + item.w / 2},${item.y + item.h} ${item.x},${item.y + item.h / 2}" fill="${esc(fill)}" stroke="${esc(stroke)}" stroke-width="${sw}" />`);
+                } else {
+                    const rx = item.shape === 'roundRect' ? Math.min(18, item.w / 4, item.h / 4) : 0;
+                    parts.push(`<rect x="${item.x}" y="${item.y}" width="${item.w}" height="${item.h}" rx="${rx}" fill="${esc(fill)}" stroke="${esc(stroke)}" stroke-width="${sw}" />`);
+                }
+                if (item.text) {
+                    parts.push(`<text x="${item.x + item.w / 2}" y="${item.y + item.h / 2}" text-anchor="middle" dominant-baseline="middle" font-family="sans-serif" font-size="14" fill="#0f172a">${esc(item.text)}</text>`);
+                }
+            } else if (item.type === 'connector') {
+                const angle = Math.atan2(item.y2 - item.y1, item.x2 - item.x1);
+                const headLen = Math.max(11, (item.width || 2.5) * 3.2);
+                const h1x = item.x2 - headLen * Math.cos(angle - Math.PI / 6);
+                const h1y = item.y2 - headLen * Math.sin(angle - Math.PI / 6);
+                const h2x = item.x2 - headLen * Math.cos(angle + Math.PI / 6);
+                const h2y = item.y2 - headLen * Math.sin(angle + Math.PI / 6);
+                parts.push(`<path d="M ${item.x1} ${item.y1} L ${item.x2} ${item.y2} M ${item.x2} ${item.y2} L ${h1x} ${h1y} M ${item.x2} ${item.y2} L ${h2x} ${h2y}" fill="none" stroke="${esc(item.color || '#1e293b')}" stroke-width="${item.width || 2.5}" stroke-linecap="round" />`);
+            } else if (item.type === 'stroke' && item.points.length > 0) {
+                const d = item.points.map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ');
+                parts.push(`<path d="${d}" fill="none" stroke="${esc(item.color || '#1e293b')}" stroke-width="${item.width || 3}" stroke-opacity="${item.alpha ?? 1}" stroke-linecap="round" stroke-linejoin="round" />`);
+            }
+        }
+
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${b.x} ${b.y} ${b.w} ${b.h}" width="${Math.round(b.w)}" height="${Math.round(b.h)}">${parts.join('')}</svg>`;
+        const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        this.triggerDownload(`${this.safeFileName()}.svg`, url, true);
+    }
+
+    exportJSON() {
+        const payload = {
+            version: 1,
+            title: this.boardTitle,
+            panX: this.panX,
+            panY: this.panY,
+            zoom: this.zoom,
+            items: this.items,
+            exportedAt: new Date().toISOString()
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        this.triggerDownload(`${this.safeFileName()}.json`, url, true);
+    }
+
+    safeFileName() {
+        return (this.boardTitle || 'whiteboard').replace(/[^a-z0-9_-]/gi, '_');
+    }
+
+    triggerDownload(filename, href, revoke = false) {
         const link = document.createElement('a');
-        link.download = `${(this.boardTitle || 'whiteboard').replace(/[^a-z0-9_-]/gi, '_')}.png`;
-        link.href = this.canvas.toDataURL('image/png');
+        link.download = filename;
+        link.href = href;
         link.click();
+        if (revoke) setTimeout(() => URL.revokeObjectURL(href), 1500);
     }
 
     escapeAttr(str) {
