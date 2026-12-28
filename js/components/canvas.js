@@ -12,6 +12,7 @@ class CanvasBoard {
         this.canvas = null;
         this.ctx = null;
         this.sharedBoardPayload = null;
+        this.sharedAccessMode = null;
         this.sharedDrawingData = null;
         this.standaloneDrawingData = null;
         this._themeObserver = null;
@@ -91,6 +92,11 @@ class CanvasBoard {
 
     renderWhiteboard(container) {
         this.loadBoardState();
+        if (this.sharedAccessMode === 'view') {
+            this.activeTool = 'pan';
+        }
+        const isShared = Boolean(this.sharedAccessMode);
+        const isViewOnly = this.sharedAccessMode === 'view';
 
         const stickyPalette = ['#fef08a', '#fed7aa', '#fbcfe8', '#ddd6fe', '#bfdbfe', '#bbf7d0'];
         const strokePalette = this.getThemeStrokeColors();
@@ -746,6 +752,23 @@ class CanvasBoard {
 
         this.setupWhiteboardThemeSync(shell);
 
+        if (isShared) {
+            const sidebar = shell.querySelector('#miro-saved-sidebar');
+            if (sidebar) sidebar.style.display = 'none';
+            const toggleSb = shell.querySelector('#miro-btn-toggle-sidebar');
+            if (toggleSb) toggleSb.style.display = 'none';
+            const boardsBtn = shell.querySelector('#miro-btn-boards');
+            if (boardsBtn) boardsBtn.style.display = 'none';
+        }
+        if (isViewOnly) {
+            ['#miro-left-dock', '#miro-context-bar', '#miro-flyout', '#miro-btn-clear', '#miro-btn-save', '#miro-btn-save-copy', '#miro-btn-save-note', '.miro-bottom-left'].forEach(sel => {
+                const el = shell.querySelector(sel);
+                if (el) el.style.display = 'none';
+            });
+            const titleEl = shell.querySelector('#miro-board-title');
+            if (titleEl) titleEl.setAttribute('readonly', 'true');
+        }
+
         // Saved Boards modal controls
         shell.querySelector('#miro-close-boards').addEventListener('click', () => {
             shell.querySelector('#miro-boards-modal').classList.remove('open');
@@ -811,8 +834,8 @@ class CanvasBoard {
             startScreen = sp;
             startWorld = wp;
 
-            // Middle mouse or Space+click or Pan tool
-            if (e.button === 1 || this.spacePressed || this.activeTool === 'pan') {
+            // Middle mouse or Space+click or Pan tool or View-Only shared mode
+            if (e.button === 1 || this.spacePressed || this.activeTool === 'pan' || this.sharedAccessMode === 'view') {
                 mode = 'pan';
                 canvas.style.cursor = 'grabbing';
                 return;
@@ -1137,6 +1160,8 @@ class CanvasBoard {
                 e.preventDefault();
                 return;
             }
+
+            if (this.sharedAccessMode === 'view') return;
 
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
                 e.preventDefault();
@@ -2155,7 +2180,7 @@ class CanvasBoard {
         return copied;
     }
 
-    async copyShareableBoardLink(shell) {
+    copyShareableBoardLink(shell) {
         const payload = {
             title: this.boardTitle || 'Shared Canvas',
             items: this.items || [],
@@ -2163,20 +2188,16 @@ class CanvasBoard {
             panY: this.panY || 0,
             zoom: this.zoom || 1
         };
-        const json = JSON.stringify(payload);
-        const encoded = btoa(unescape(encodeURIComponent(json)));
-        const shareUrl = `${window.location.origin}${window.location.pathname}#canvas?board=${encodeURIComponent(encoded)}`;
-        const copied = await this.copyShareableText(shareUrl);
-
-        const shareBtn = shell.querySelector('#miro-btn-share');
-        const label = shareBtn ? shareBtn.querySelector('span') : null;
-        if (label) {
-            const orig = label.textContent;
-            label.textContent = copied ? 'Copied!' : 'Link Ready';
-            setTimeout(() => { label.textContent = orig; }, 2000);
-        }
-        if (!copied) {
-            window.prompt('Copy your shareable Drawing Canvas link:', shareUrl);
+        const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+        if (this.app && typeof this.app.openShareModal === 'function') {
+            this.app.openShareModal({
+                title: this.boardTitle || 'Drawing Canvas',
+                typeLabel: 'drawing canvas',
+                buildUrl: (access, sid) => `${window.location.origin}${window.location.pathname}#canvas?access=${access}&sid=${encodeURIComponent(sid)}&board=${encodeURIComponent(encoded)}`
+            });
+        } else {
+            const shareUrl = `${window.location.origin}${window.location.pathname}#canvas?access=view&board=${encodeURIComponent(encoded)}`;
+            this.copyShareableText(shareUrl);
         }
     }
 
@@ -2436,21 +2457,21 @@ class CanvasBoard {
 
         const shareBtn = container.querySelector('#btn-draw-share');
         if (shareBtn) {
-            shareBtn.addEventListener('click', async () => {
+            shareBtn.addEventListener('click', () => {
                 let dataUrl = this.canvas.toDataURL('image/webp', 0.82);
                 if (!dataUrl || !dataUrl.startsWith('data:image/webp')) {
                     dataUrl = this.canvas.toDataURL('image/png');
                 }
-                const shareUrl = `${window.location.origin}${window.location.pathname}#canvas?drawing=${encodeURIComponent(dataUrl)}`;
-                const copied = await this.copyShareableText(shareUrl);
-                const label = shareBtn.querySelector('span');
-                if (label) {
-                    const orig = label.textContent;
-                    label.textContent = copied ? 'Copied!' : 'Link Ready';
-                    setTimeout(() => { label.textContent = orig; }, 2000);
-                }
-                if (!copied) {
-                    window.prompt('Copy your shareable Drawing Canvas link:', shareUrl);
+                const title = (this.note && this.note.title) ? `${this.note.title} (Sketch)` : 'Shared Sketch';
+                if (this.app && typeof this.app.openShareModal === 'function') {
+                    this.app.openShareModal({
+                        title,
+                        typeLabel: 'drawing canvas',
+                        buildUrl: (access, sid) => `${window.location.origin}${window.location.pathname}#canvas?access=${access}&sid=${encodeURIComponent(sid)}&drawing=${encodeURIComponent(dataUrl)}`
+                    });
+                } else {
+                    const shareUrl = `${window.location.origin}${window.location.pathname}#canvas?access=view&drawing=${encodeURIComponent(dataUrl)}`;
+                    this.copyShareableText(shareUrl);
                 }
             });
         }

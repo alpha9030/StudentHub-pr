@@ -120,17 +120,22 @@ class App {
             this.aiAssistant.init();
         }
 
-        // Load Default View (or shared Drawing Canvas from URL hash)
+        // Load Default View (or isolated shared Drawing Canvas / Notebook from URL hash)
         const rawHash = window.location.hash || '';
         if (rawHash.startsWith('#canvas')) {
             const queryPart = rawHash.split('?')[1] || '';
             const params = new URLSearchParams(queryPart);
             const boardParam = params.get('board');
             const drawingParam = params.get('drawing');
+            const access = params.get('access') === 'edit' ? 'edit' : 'view';
+            let sharedTitle = 'Shared Drawing Canvas';
+
             if (boardParam) {
                 try {
                     const jsonStr = decodeURIComponent(escape(atob(boardParam)));
-                    this.canvasBoard.sharedBoardPayload = JSON.parse(jsonStr);
+                    const parsed = JSON.parse(jsonStr);
+                    this.canvasBoard.sharedBoardPayload = parsed;
+                    sharedTitle = parsed.title || sharedTitle;
                 } catch (_) {
                     // ignore invalid board payload
                 }
@@ -150,12 +155,19 @@ class App {
                     panY: 0,
                     zoom: 1
                 };
+                sharedTitle = 'Shared Sketch';
+            }
+
+            if (boardParam || drawingParam) {
+                this.canvasBoard.sharedAccessMode = access;
+                this.enterSharedOnlyMode({ kind: 'canvas', title: sharedTitle, access });
             }
             this.switchTab('canvas');
         } else if (rawHash.startsWith('#notes') && rawHash.includes('note=')) {
             const queryPart = rawHash.split('?')[1] || '';
             const params = new URLSearchParams(queryPart);
             const noteParam = params.get('note');
+            const access = params.get('access') === 'edit' ? 'edit' : 'view';
             if (noteParam) {
                 try {
                     const jsonStr = decodeURIComponent(escape(atob(noteParam)));
@@ -182,11 +194,15 @@ class App {
                         quizzes: [],
                         flashcards: []
                     };
-                    this.notes.unshift(newNote);
+                    if (access === 'edit') {
+                        this.notes.unshift(newNote);
+                        this.saveToLocalStorage();
+                        this.setupSidebarData();
+                    }
                     this.activeFolderId = folderId;
                     this.activeNote = newNote;
-                    this.saveToLocalStorage();
-                    this.setupSidebarData();
+                    this.editor.sharedAccessMode = access;
+                    this.enterSharedOnlyMode({ kind: 'note', title: newNote.title, access });
                 } catch (_) {
                     // ignore invalid shared note payload
                 }
@@ -195,6 +211,182 @@ class App {
         } else {
             this.switchTab('dashboard');
         }
+    }
+
+    generateShareId() {
+        return 'sh_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+    }
+
+    enterSharedOnlyMode({ kind, title, access }) {
+        document.body.classList.add('shared-only-mode');
+        document.body.dataset.sharedAccess = access;
+
+        let banner = document.getElementById('shared-access-banner');
+        if (!banner) {
+            banner = document.createElement('div');
+            banner.id = 'shared-access-banner';
+            document.body.prepend(banner);
+        }
+
+        const isEdit = access === 'edit';
+        const safeTitle = String(title || (kind === 'canvas' ? 'Shared Drawing Canvas' : 'Shared Notebook'))
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        banner.innerHTML = `
+            <div class="shared-banner-left">
+                <span class="shared-banner-icon"><i data-lucide="${kind === 'canvas' ? 'pen-tool' : 'file-text'}"></i></span>
+                <span class="shared-banner-title">${safeTitle}</span>
+                <span class="shared-access-badge ${isEdit ? 'is-edit' : 'is-view'}">
+                    <i data-lucide="${isEdit ? 'pencil' : 'eye'}"></i>
+                    <span>${isEdit ? 'Can Edit' : 'View Only'}</span>
+                </span>
+            </div>
+            <div class="shared-banner-right">
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-exit-shared-mode">
+                    <i data-lucide="external-link"></i>
+                    <span>Open Full StudentHub</span>
+                </button>
+            </div>
+        `;
+        if (typeof lucide !== 'undefined') lucide.createIcons({ nodes: [banner] });
+
+        const exitBtn = banner.querySelector('#btn-exit-shared-mode');
+        if (exitBtn) {
+            exitBtn.addEventListener('click', () => this.exitSharedOnlyMode());
+        }
+    }
+
+    exitSharedOnlyMode() {
+        document.body.classList.remove('shared-only-mode');
+        delete document.body.dataset.sharedAccess;
+        this.canvasBoard.sharedAccessMode = null;
+        this.editor.sharedAccessMode = null;
+        const banner = document.getElementById('shared-access-banner');
+        if (banner) banner.remove();
+        window.history.replaceState(null, '', window.location.pathname + '#notes');
+        this.switchTab(this.activeTab || 'notes');
+    }
+
+    openShareModal({ title, typeLabel, buildUrl }) {
+        const existing = document.getElementById('shared-link-modal-backdrop');
+        if (existing) existing.remove();
+
+        let access = 'view';
+        let shareId = this.generateShareId();
+
+        const safeTitle = String(title || typeLabel || 'Item')
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+        const backdrop = document.createElement('div');
+        backdrop.id = 'shared-link-modal-backdrop';
+        backdrop.className = 'shared-modal-backdrop';
+        backdrop.innerHTML = `
+            <div class="shared-modal-card" role="dialog" aria-modal="true" aria-label="Share ${safeTitle}">
+                <div class="shared-modal-header">
+                    <div style="display:flex;align-items:center;gap:8px;">
+                        <i data-lucide="share-2" style="width:18px;height:18px;color:#4f46e5;"></i>
+                        <h3 style="margin:0;font-size:1rem;font-weight:700;">Share "${safeTitle}"</h3>
+                    </div>
+                    <button type="button" class="icon-btn" id="shared-modal-close" title="Close"><i data-lucide="x"></i></button>
+                </div>
+
+                <div class="shared-modal-body">
+                    <div class="shared-modal-section-label">Link Access Permission</div>
+                    <div class="shared-access-options">
+                        <label class="shared-access-option active" data-access="view">
+                            <input type="radio" name="share-access-level" value="view" checked>
+                            <div class="shared-access-opt-icon"><i data-lucide="eye"></i></div>
+                            <div class="shared-access-opt-text">
+                                <strong>Anyone with the link can view</strong>
+                                <span>Read-only access to this ${typeLabel} only</span>
+                            </div>
+                        </label>
+                        <label class="shared-access-option" data-access="edit">
+                            <input type="radio" name="share-access-level" value="edit">
+                            <div class="shared-access-opt-icon"><i data-lucide="pencil"></i></div>
+                            <div class="shared-access-opt-text">
+                                <strong>Anyone with the link can edit</strong>
+                                <span>Full editing access to this ${typeLabel} only</span>
+                            </div>
+                        </label>
+                    </div>
+
+                    <div class="shared-modal-section-label" style="margin-top:14px;">Unique Shareable Link</div>
+                    <div class="shared-link-row">
+                        <input type="text" id="shared-link-url-input" readonly value="">
+                        <button type="button" class="btn btn-primary btn-sm" id="shared-link-copy-btn">
+                            <i data-lucide="copy"></i>
+                            <span>Copy Link</span>
+                        </button>
+                    </div>
+                    <div class="shared-link-meta" id="shared-link-meta"></div>
+                </div>
+            </div>
+        `;
+
+        document.body.appendChild(backdrop);
+        if (typeof lucide !== 'undefined') lucide.createIcons({ nodes: [backdrop] });
+
+        const urlInput = backdrop.querySelector('#shared-link-url-input');
+        const copyBtn = backdrop.querySelector('#shared-link-copy-btn');
+        const metaEl = backdrop.querySelector('#shared-link-meta');
+        const closeBtn = backdrop.querySelector('#shared-modal-close');
+
+        const refreshLink = () => {
+            const url = buildUrl(access, shareId);
+            urlInput.value = url;
+            metaEl.textContent = `Unique ID: ${shareId} • Permission: ${access === 'edit' ? 'Can Edit' : 'View Only'}`;
+        };
+        refreshLink();
+
+        backdrop.querySelectorAll('.shared-access-option').forEach(opt => {
+            opt.addEventListener('click', () => {
+                const chosen = opt.getAttribute('data-access');
+                if (chosen === access) return;
+                access = chosen;
+                shareId = this.generateShareId();
+                backdrop.querySelectorAll('.shared-access-option').forEach(o => {
+                    o.classList.toggle('active', o.getAttribute('data-access') === access);
+                    const radio = o.querySelector('input[type="radio"]');
+                    if (radio) radio.checked = o.getAttribute('data-access') === access;
+                });
+                refreshLink();
+            });
+        });
+
+        copyBtn.addEventListener('click', async () => {
+            const text = urlInput.value;
+            let copied = false;
+            try {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    await navigator.clipboard.writeText(text);
+                    copied = true;
+                }
+            } catch (_) {
+                copied = false;
+            }
+            if (!copied) {
+                urlInput.select();
+                try { copied = document.execCommand('copy'); } catch (_) { copied = false; }
+            }
+            const label = copyBtn.querySelector('span');
+            if (label) {
+                label.textContent = copied ? 'Copied!' : 'Selected';
+                setTimeout(() => { label.textContent = 'Copy Link'; }, 2000);
+            }
+        });
+
+        const close = () => {
+            document.removeEventListener('keydown', onKey);
+            backdrop.remove();
+        };
+        const onKey = (e) => {
+            if (e.key === 'Escape') close();
+        };
+        closeBtn.addEventListener('click', close);
+        backdrop.addEventListener('click', (e) => {
+            if (e.target === backdrop) close();
+        });
+        document.addEventListener('keydown', onKey);
     }
 
     setupNavigation() {
@@ -224,6 +416,13 @@ class App {
             const btnTab = btn.getAttribute('data-tab');
             btn.classList.toggle('active', btnTab === tab);
         });
+
+        // Show "Smart Import" and "New Note" only while using Notebook Workspace
+        const showNoteActions = tab === 'notes';
+        const importBtn = document.getElementById('btn-import-file');
+        const createNoteBtn = document.getElementById('btn-create-note');
+        if (importBtn) importBtn.classList.toggle('hidden', !showNoteActions);
+        if (createNoteBtn) createNoteBtn.classList.toggle('hidden', !showNoteActions);
 
         // Load view layout
         if (tab === 'dashboard') {

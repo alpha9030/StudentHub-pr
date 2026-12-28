@@ -6,6 +6,7 @@ class Editor {
         this.editorInstance = null;
         this.canvasActive = false;
         this.flowchartActive = false;
+        this.sharedAccessMode = null;
         this.isNoteListCollapsed = localStorage.getItem('pravio_note_list_collapsed') === 'true';
     }
 
@@ -463,8 +464,23 @@ class Editor {
         
         const textEdit = document.getElementById('note-text-edit');
         if (textEdit) {
-            this.bindStickyNoteDragging(textEdit, note);
-            this.bindShapeInteractions(textEdit, note);
+            if (this.sharedAccessMode === 'view') {
+                textEdit.setAttribute('contenteditable', 'false');
+                const titleInp = document.getElementById('note-title-input');
+                if (titleInp) titleInp.setAttribute('readonly', 'true');
+                document.querySelectorAll('.cornell-cues-edit, .cornell-summary-edit, .sticky-content').forEach(el => {
+                    el.setAttribute('contenteditable', 'false');
+                });
+                const fmtBar = document.querySelector('.formatting-bar');
+                if (fmtBar) fmtBar.style.display = 'none';
+                ['#btn-toggle-sidebar', '#note-template-select', '#btn-note-fav', '#btn-note-pin', '#btn-add-sticky', '#btn-add-image', '#btn-note-import', '#btn-toggle-draw', '#btn-toggle-flow', '#btn-save-note', '#btn-note-delete'].forEach(sel => {
+                    const el = document.querySelector(sel);
+                    if (el) el.style.display = 'none';
+                });
+            } else {
+                this.bindStickyNoteDragging(textEdit, note);
+                this.bindShapeInteractions(textEdit, note);
+            }
         }
     }
 
@@ -513,10 +529,10 @@ class Editor {
             });
         }
 
-        // Shareable Notebook Link generation
+        // Shareable Notebook Link generation (MS Word / Excel style View vs Edit modal)
         const shareNoteBtn = document.getElementById('btn-note-share');
         if (shareNoteBtn) {
-            shareNoteBtn.addEventListener('click', async () => {
+            shareNoteBtn.addEventListener('click', () => {
                 const payload = {
                     title: (titleInput ? titleInput.value : note.title) || 'Shared Note',
                     category: note.category || 'Programming Notes',
@@ -531,42 +547,13 @@ class Editor {
                     code: note.code || '',
                     language: note.language || 'text'
                 };
-                const json = JSON.stringify(payload);
-                const encoded = btoa(unescape(encodeURIComponent(json)));
-                const shareUrl = `${window.location.origin}${window.location.pathname}#notes?note=${encodeURIComponent(encoded)}`;
-
-                let copied = false;
-                try {
-                    if (navigator.clipboard && navigator.clipboard.writeText) {
-                        await navigator.clipboard.writeText(shareUrl);
-                        copied = true;
-                    }
-                } catch (_) {
-                    copied = false;
-                }
-                if (!copied) {
-                    const ta = document.createElement('textarea');
-                    ta.value = shareUrl;
-                    ta.style.position = 'fixed';
-                    ta.style.opacity = '0';
-                    document.body.appendChild(ta);
-                    ta.select();
-                    try {
-                        copied = document.execCommand('copy');
-                    } catch (_) {
-                        copied = false;
-                    }
-                    ta.remove();
-                }
-
-                const labelEl = shareNoteBtn.querySelector('span');
-                if (labelEl) {
-                    const orig = labelEl.textContent;
-                    labelEl.textContent = copied ? 'Copied!' : 'Link Ready';
-                    setTimeout(() => { labelEl.textContent = orig; }, 2000);
-                }
-                if (!copied) {
-                    window.prompt('Copy your shareable Notebook link:', shareUrl);
+                const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+                if (this.app && typeof this.app.openShareModal === 'function') {
+                    this.app.openShareModal({
+                        title: payload.title,
+                        typeLabel: 'notebook',
+                        buildUrl: (access, sid) => `${window.location.origin}${window.location.pathname}#notes?access=${access}&sid=${encodeURIComponent(sid)}&note=${encodeURIComponent(encoded)}`
+                    });
                 }
             });
         }
@@ -1147,10 +1134,15 @@ class Editor {
         }
         const headingSelect = document.getElementById('format-heading');
         if (headingSelect) {
+            headingSelect.addEventListener('mousedown', () => {
+                saveEditorSelection();
+            });
             headingSelect.addEventListener('change', (e) => {
-                textEdit.focus();
-                const tag = '<' + e.target.value + '>';
-                document.execCommand('formatBlock', false, tag);
+                const selectedBlock = e.target.value;
+                restoreEditorSelection();
+                document.execCommand('formatBlock', false, `<${selectedBlock}>`);
+                headingSelect.value = selectedBlock;
+                saveEditorSelection();
                 note.content = textEdit.innerHTML;
                 this.app.saveToLocalStorage();
             });
@@ -1162,36 +1154,78 @@ class Editor {
         const sizePresetsBtn = document.getElementById('format-font-size-presets-btn');
         const sizeMenu = document.getElementById('format-font-size-menu');
 
-        const syncSizeToSelection = () => {
+        const cmdBtnMap = [
+            ['format-bold', 'bold'],
+            ['format-italic', 'italic'],
+            ['format-underline', 'underline'],
+            ['format-align-left', 'justifyLeft'],
+            ['format-align-center', 'justifyCenter'],
+            ['format-align-right', 'justifyRight'],
+            ['format-list-ul', 'insertUnorderedList'],
+            ['format-list-ol', 'insertOrderedList']
+        ];
+
+        const syncToolbarToSelection = () => {
             const sel = window.getSelection();
             if (!sel || sel.rangeCount === 0 || !textEdit.contains(sel.anchorNode)) return;
 
             saveEditorSelection();
 
             const node = sel.anchorNode.nodeType === Node.TEXT_NODE ? sel.anchorNode.parentElement : sel.anchorNode;
+
+            if (headingSelect && document.activeElement !== headingSelect) {
+                let blockTag = 'p';
+                let cur = node;
+                while (cur && cur !== textEdit) {
+                    const tag = cur.tagName ? cur.tagName.toLowerCase() : '';
+                    if (tag === 'h1' || tag === 'h2' || tag === 'h3') {
+                        blockTag = tag;
+                        break;
+                    }
+                    cur = cur.parentElement;
+                }
+                headingSelect.value = blockTag;
+            }
+
             if (sizeInput && document.activeElement !== sizeInput && node && node.nodeType === Node.ELEMENT_NODE) {
                 const computedPx = Math.round(parseFloat(window.getComputedStyle(node).fontSize));
                 if (!Number.isNaN(computedPx) && computedPx > 0) {
                     sizeInput.value = String(computedPx);
                 }
             }
+
+            cmdBtnMap.forEach(([id, cmd]) => {
+                const btn = document.getElementById(id);
+                if (btn) {
+                    try {
+                        btn.classList.toggle('active', document.queryCommandState(cmd));
+                    } catch (_) { /* ignore */ }
+                }
+            });
         };
 
         if (this._selectionChangeHandler) {
             document.removeEventListener('selectionchange', this._selectionChangeHandler);
         }
-        this._selectionChangeHandler = syncSizeToSelection;
+        this._selectionChangeHandler = syncToolbarToSelection;
         document.addEventListener('selectionchange', this._selectionChangeHandler);
-        textEdit.addEventListener('keyup', syncSizeToSelection);
-        textEdit.addEventListener('mouseup', syncSizeToSelection);
-        textEdit.addEventListener('input', syncSizeToSelection);
-        textEdit.addEventListener('focus', syncSizeToSelection);
+        textEdit.addEventListener('keyup', syncToolbarToSelection);
+        textEdit.addEventListener('mouseup', syncToolbarToSelection);
+        textEdit.addEventListener('input', syncToolbarToSelection);
+        textEdit.addEventListener('focus', syncToolbarToSelection);
+
+        cmdBtnMap.forEach(([id]) => {
+            const btn = document.getElementById(id);
+            if (btn) {
+                btn.addEventListener('click', () => setTimeout(syncToolbarToSelection, 0));
+            }
+        });
 
         if (sizeInput) {
             const applyFontSize = (rawVal) => {
                 const parsed = parseInt(String(rawVal).replace(/[^\d]/g, ''), 10);
                 if (Number.isNaN(parsed)) {
-                    syncSizeToSelection();
+                    syncToolbarToSelection();
                     return;
                 }
                 const clamped = Math.max(8, Math.min(144, parsed));
