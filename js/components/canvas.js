@@ -95,8 +95,6 @@ class CanvasBoard {
         if (this.sharedAccessMode === 'view') {
             this.activeTool = 'pan';
         }
-        const isShared = Boolean(this.sharedAccessMode);
-        const isViewOnly = this.sharedAccessMode === 'view';
 
         const stickyPalette = ['#fef08a', '#fed7aa', '#fbcfe8', '#ddd6fe', '#bfdbfe', '#bbf7d0'];
         const strokePalette = this.getThemeStrokeColors();
@@ -752,6 +750,8 @@ class CanvasBoard {
 
         this.setupWhiteboardThemeSync(shell);
 
+        const isShared = Boolean(this.sharedAccessMode);
+        const isViewOnly = this.sharedAccessMode === 'view';
         if (isShared) {
             const sidebar = shell.querySelector('#miro-saved-sidebar');
             if (sidebar) sidebar.style.display = 'none';
