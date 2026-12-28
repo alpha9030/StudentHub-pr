@@ -120,8 +120,81 @@ class App {
             this.aiAssistant.init();
         }
 
-        // Load Default View
-        this.switchTab('dashboard');
+        // Load Default View (or shared Drawing Canvas from URL hash)
+        const rawHash = window.location.hash || '';
+        if (rawHash.startsWith('#canvas')) {
+            const queryPart = rawHash.split('?')[1] || '';
+            const params = new URLSearchParams(queryPart);
+            const boardParam = params.get('board');
+            const drawingParam = params.get('drawing');
+            if (boardParam) {
+                try {
+                    const jsonStr = decodeURIComponent(escape(atob(boardParam)));
+                    this.canvasBoard.sharedBoardPayload = JSON.parse(jsonStr);
+                } catch (_) {
+                    // ignore invalid board payload
+                }
+            } else if (drawingParam) {
+                this.canvasBoard.sharedBoardPayload = {
+                    title: 'Shared Sketch',
+                    items: [{
+                        id: 'it_shared_' + Date.now().toString(36),
+                        type: 'image',
+                        x: 80,
+                        y: 80,
+                        w: 720,
+                        h: 440,
+                        src: drawingParam
+                    }],
+                    panX: 0,
+                    panY: 0,
+                    zoom: 1
+                };
+            }
+            this.switchTab('canvas');
+        } else if (rawHash.startsWith('#notes') && rawHash.includes('note=')) {
+            const queryPart = rawHash.split('?')[1] || '';
+            const params = new URLSearchParams(queryPart);
+            const noteParam = params.get('note');
+            if (noteParam) {
+                try {
+                    const jsonStr = decodeURIComponent(escape(atob(noteParam)));
+                    const shared = JSON.parse(jsonStr);
+                    const folderId = this.activeFolderId || (this.folders[0] && this.folders[0].id);
+                    const newNote = {
+                        id: 'n-shared-' + Date.now().toString(36),
+                        folderId,
+                        title: shared.title || 'Shared Note',
+                        category: shared.category || 'Programming Notes',
+                        template: shared.template || 'Classic Notebook',
+                        pinned: false,
+                        favorite: false,
+                        tags: Array.isArray(shared.tags) && shared.tags.length ? shared.tags : ['Shared'],
+                        color: shared.color || '#6366f1',
+                        lastEdited: new Date().toISOString(),
+                        content: shared.content || '<p><br></p>',
+                        drawingData: shared.drawingData || null,
+                        flowchart: shared.flowchart || { nodes: [], links: [] },
+                        cornellCues: shared.cornellCues || '',
+                        cornellSummary: shared.cornellSummary || '',
+                        code: shared.code || '',
+                        language: shared.language || 'text',
+                        quizzes: [],
+                        flashcards: []
+                    };
+                    this.notes.unshift(newNote);
+                    this.activeFolderId = folderId;
+                    this.activeNote = newNote;
+                    this.saveToLocalStorage();
+                    this.setupSidebarData();
+                } catch (_) {
+                    // ignore invalid shared note payload
+                }
+            }
+            this.switchTab('notes');
+        } else {
+            this.switchTab('dashboard');
+        }
     }
 
     setupNavigation() {

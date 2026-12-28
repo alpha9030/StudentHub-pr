@@ -4408,10 +4408,26 @@ body.theme-dark #notes-panel #btn-import-file:hover,
 
     background: transparent;
     border: none;
-    color: var(--text-muted);
+    color: var(--text-main);
     cursor: pointer;
-    padding: 4px;
-    border-radius: 4px;
+    padding: 5px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.15s ease, color 0.15s ease;
+
+}
+#notes-panel .icon-btn svg {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+    stroke-width: 2.1;
+}
+#notes-panel .icon-btn:hover {
+    background-color: var(--bg-input);
+    color: var(--color-primary);
+}
 
 }
 #notes-panel .icon-btn:hover {
@@ -4940,6 +4956,7 @@ body.theme-dark #notes-panel #btn-import-file:hover,
     grid-template-columns: 260px 1fr;
     gap: 24px;
     height: 100%;
+    transition: grid-template-columns 0.24s ease, gap 0.24s ease;
 
 }
 #notes-panel .note-selector-sidebar {
@@ -4947,6 +4964,8 @@ body.theme-dark #notes-panel #btn-import-file:hover,
     border-right: 1px solid var(--border-color);
     padding-right: 16px;
     overflow-y: auto;
+    min-width: 0;
+    transition: opacity 0.2s ease, padding 0.24s ease, border-color 0.24s ease;
 
 }
 #notes-panel /* Swappable Templates */
@@ -5280,17 +5299,45 @@ body.theme-dark #notes-panel #btn-import-file:hover,
     padding: 8px 16px;
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 8px;
     align-items: center;
 
+}
+#notes-panel .canvas-toolbar-title {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin-right: 6px;
+    white-space: nowrap;
 }
 #notes-panel .tool-group {
 
     display: flex;
-    gap: 6px;
+    align-items: center;
+    gap: 5px;
     border-right: 1px solid var(--border-color);
     padding-right: 10px;
 
+}
+#notes-panel .canvas-toolbar .tool-btn,
+#notes-panel .canvas-toolbar .btn {
+    min-width: 30px;
+    height: 30px;
+    padding: 5px 8px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 5px !important;
+    font-size: 0.72rem !important;
+    font-weight: 600 !important;
+    line-height: 1 !important;
+}
+#notes-panel .canvas-toolbar .tool-btn svg,
+#notes-panel .canvas-toolbar .btn svg {
+    width: 15px !important;
+    height: 15px !important;
+    flex-shrink: 0;
+    stroke-width: 2.2;
 }
 #notes-panel .tool-btn.active {
 
@@ -5299,18 +5346,28 @@ body.theme-dark #notes-panel #btn-import-file:hover,
     border-color: var(--color-primary) !important;
 
 }
+#notes-panel .tool-btn.active svg {
+    color: #ffffff !important;
+    stroke: #ffffff !important;
+}
 #notes-panel .color-dot {
 
     width: 20px;
     height: 20px;
     border-radius: 50%;
     cursor: pointer;
-    border: 2px solid transparent;
+    border: 2px solid var(--border-color);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
+    transition: transform 0.12s ease, border-color 0.12s ease;
 
+}
+#notes-panel .color-dot:hover {
+    transform: scale(1.1);
 }
 #notes-panel .color-dot.active {
 
-    border-color: var(--text-main);
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 2px var(--bg-card), 0 0 0 4px var(--color-primary);
 
 }
 #notes-panel .canvas-element-wrapper {
@@ -5368,6 +5425,7 @@ body.dark-mode .miro-board-shell,
     color: #0f172a;
 }
 
+body.theme-dark .miro-floating-pill,
 body.dark-mode .miro-floating-pill,
 [data-theme="dark"] .miro-floating-pill {
     background: rgba(25, 28, 43, 0.94);
@@ -5419,6 +5477,13 @@ body.dark-mode .miro-floating-pill,
     flex-direction: column;
     gap: 4px;
     padding: 6px;
+    max-height: calc(100% - 120px);
+    overflow-y: auto;
+    scrollbar-width: none;
+}
+
+.miro-left-dock::-webkit-scrollbar {
+    display: none;
 }
 
 .miro-dock-divider {
@@ -5447,10 +5512,22 @@ body.dark-mode .miro-floating-pill,
     color: #4f46e5;
 }
 
+.miro-tool-btn svg,
+.miro-icon-btn svg {
+    flex-shrink: 0;
+    stroke-width: 2.2;
+    opacity: 1;
+}
+
 .miro-tool-btn.active {
     background: #4f46e5;
     color: #ffffff;
     box-shadow: 0 2px 8px rgba(79, 70, 229, 0.35);
+}
+
+.miro-tool-btn.active svg {
+    color: #ffffff !important;
+    stroke: #ffffff !important;
 }
 
 .miro-icon-btn {
@@ -5579,7 +5656,7 @@ body.dark-mode .miro-floating-pill,
     z-index: 30;
     border: 2px solid #4f46e5;
     border-radius: 6px;
-    background: rgba(255, 255, 255, 0.92);
+    background: rgba(255, 255, 255, 0.96);
     color: #0f172a;
     padding: 8px;
     outline: none;
@@ -5587,6 +5664,9 @@ body.dark-mode .miro-floating-pill,
     overflow: hidden;
     font-family: inherit;
     line-height: 1.35;
+    user-select: text;
+    -webkit-user-select: text;
+    pointer-events: auto;
     box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16);
 }
 
@@ -6277,12 +6357,18 @@ body.theme-dark #notes-panel .template-sticky {
 #notes-panel /* Sidebar Collapsed Focus Mode */
 .workspace-grid.sidebar-collapsed {
 
-    grid-template-columns: 1fr !important;
+    grid-template-columns: 0px 1fr !important;
+    gap: 0 !important;
 
 }
 #notes-panel .workspace-grid.sidebar-collapsed .note-selector-sidebar {
 
-    display: none !important;
+    opacity: 0;
+    overflow: hidden !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border-right-color: transparent !important;
+    pointer-events: none;
 
 }
 #notes-panel /* Embedded Drag-and-Write Sticky Notes */

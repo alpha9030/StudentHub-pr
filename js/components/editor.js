@@ -6,6 +6,20 @@ class Editor {
         this.editorInstance = null;
         this.canvasActive = false;
         this.flowchartActive = false;
+        this.isNoteListCollapsed = localStorage.getItem('pravio_note_list_collapsed') === 'true';
+    }
+
+    isDarkTheme() {
+        return document.body.classList.contains('theme-dark') ||
+            document.body.classList.contains('dark-mode') ||
+            document.documentElement.getAttribute('data-theme') === 'dark';
+    }
+
+    getThemeShapeColors() {
+        if (this.isDarkTheme()) {
+            return ['#f8fafc', '#818cf8', '#34d399', '#f87171', '#fbbf24', '#38bdf8'];
+        }
+        return ['#0f172a', '#4f46e5', '#059669', '#dc2626', '#d97706', '#0284c7'];
     }
 
     render(container, query = '') {
@@ -17,7 +31,7 @@ class Editor {
         }
 
         container.innerHTML = `
-            <div class="workspace-grid">
+            <div class="workspace-grid ${this.isNoteListCollapsed ? 'sidebar-collapsed' : ''}">
                 <!-- Left Sidebar: Note List -->
                 <div class="note-selector-sidebar" id="note-selector-list">
                     <!-- Dynamic Note List -->
@@ -239,7 +253,7 @@ class Editor {
             <!-- Template styling bar -->
             <div class="template-bar">
                 <div style="display: flex; align-items: center; gap: 10px;">
-                    <button class="icon-btn" id="btn-toggle-sidebar" title="Toggle Note List"><i data-lucide="sidebar"></i></button>
+                    <button class="icon-btn" id="btn-toggle-sidebar" title="${this.isNoteListCollapsed ? 'Show Note List' : 'Hide Note List'}" aria-expanded="${!this.isNoteListCollapsed}"><i data-lucide="${this.isNoteListCollapsed ? 'panel-left-open' : 'panel-left-close'}"></i></button>
                     <select id="note-template-select">
                         <option value="Classic Notebook" ${note.template === 'Classic Notebook' ? 'selected' : ''}>Classic Notebook</option>
                         <option value="Handwritten Notebook" ${note.template === 'Handwritten Notebook' ? 'selected' : ''}>Handwritten Notebook</option>
@@ -268,6 +282,7 @@ class Editor {
                     <button class="btn btn-secondary btn-sm" id="btn-toggle-draw"><i data-lucide="pen-tool"></i><span>Draw</span></button>
                     <button class="btn btn-secondary btn-sm" id="btn-toggle-flow"><i data-lucide="git-commit"></i><span>Flowchart</span></button>
                     <button class="btn btn-primary btn-sm" id="btn-save-note" title="Save Note changes" style="background-color: var(--color-primary); color: white;"><i data-lucide="save"></i><span>Save</span></button>
+                    <button class="btn btn-secondary btn-sm" id="btn-note-share" title="Copy Shareable Link to this Note"><i data-lucide="share-2"></i><span>Share</span></button>
                     <div style="position: relative; display: inline-block;">
                         <button class="btn btn-secondary btn-sm" id="btn-export-note" title="Export Note Options"><i data-lucide="download"></i><span>Export</span></button>
                         <!-- Dropdown menu -->
@@ -468,14 +483,22 @@ class Editor {
         const drawBtn = document.getElementById('btn-toggle-draw');
         const flowBtn = document.getElementById('btn-toggle-flow');
 
-        // Toggle Sidebar collapsed focus mode
+        // Toggle Sidebar collapsed focus mode (dynamic icon, tooltip & persisted state)
         const toggleSidebarBtn = document.getElementById('btn-toggle-sidebar');
         if (toggleSidebarBtn) {
-            // Keep active state matching grid class state
+            const syncSidebarToggleUI = (isCollapsed) => {
+                toggleSidebarBtn.classList.toggle('active', isCollapsed);
+                toggleSidebarBtn.style.backgroundColor = isCollapsed ? 'var(--color-primary-glow)' : '';
+                toggleSidebarBtn.setAttribute('title', isCollapsed ? 'Show Note List' : 'Hide Note List');
+                toggleSidebarBtn.setAttribute('aria-expanded', String(!isCollapsed));
+                toggleSidebarBtn.innerHTML = `<i data-lucide="${isCollapsed ? 'panel-left-open' : 'panel-left-close'}"></i>`;
+                if (typeof lucide !== 'undefined') lucide.createIcons({ nodes: [toggleSidebarBtn] });
+            };
+
             const grid = document.querySelector('.workspace-grid');
-            if (grid && grid.classList.contains('sidebar-collapsed')) {
-                toggleSidebarBtn.classList.add('active');
-                toggleSidebarBtn.style.backgroundColor = 'var(--color-primary-glow)';
+            if (grid) {
+                grid.classList.toggle('sidebar-collapsed', this.isNoteListCollapsed);
+                syncSidebarToggleUI(this.isNoteListCollapsed);
             }
 
             toggleSidebarBtn.addEventListener('click', () => {
@@ -483,12 +506,67 @@ class Editor {
                 if (targetGrid) {
                     targetGrid.classList.toggle('sidebar-collapsed');
                     const isCollapsed = targetGrid.classList.contains('sidebar-collapsed');
-                    toggleSidebarBtn.classList.toggle('active', isCollapsed);
-                    if (isCollapsed) {
-                        toggleSidebarBtn.style.backgroundColor = 'var(--color-primary-glow)';
-                    } else {
-                        toggleSidebarBtn.style.backgroundColor = '';
+                    this.isNoteListCollapsed = isCollapsed;
+                    localStorage.setItem('pravio_note_list_collapsed', String(isCollapsed));
+                    syncSidebarToggleUI(isCollapsed);
+                }
+            });
+        }
+
+        // Shareable Notebook Link generation
+        const shareNoteBtn = document.getElementById('btn-note-share');
+        if (shareNoteBtn) {
+            shareNoteBtn.addEventListener('click', async () => {
+                const payload = {
+                    title: (titleInput ? titleInput.value : note.title) || 'Shared Note',
+                    category: note.category || 'Programming Notes',
+                    template: note.template || 'Classic Notebook',
+                    content: (textEdit ? textEdit.innerHTML : note.content) || '',
+                    drawingData: note.drawingData || null,
+                    flowchart: note.flowchart || { nodes: [], links: [] },
+                    tags: note.tags || [],
+                    color: note.color || '#6366f1',
+                    cornellCues: note.cornellCues || '',
+                    cornellSummary: note.cornellSummary || '',
+                    code: note.code || '',
+                    language: note.language || 'text'
+                };
+                const json = JSON.stringify(payload);
+                const encoded = btoa(unescape(encodeURIComponent(json)));
+                const shareUrl = `${window.location.origin}${window.location.pathname}#notes?note=${encodeURIComponent(encoded)}`;
+
+                let copied = false;
+                try {
+                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                        await navigator.clipboard.writeText(shareUrl);
+                        copied = true;
                     }
+                } catch (_) {
+                    copied = false;
+                }
+                if (!copied) {
+                    const ta = document.createElement('textarea');
+                    ta.value = shareUrl;
+                    ta.style.position = 'fixed';
+                    ta.style.opacity = '0';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    try {
+                        copied = document.execCommand('copy');
+                    } catch (_) {
+                        copied = false;
+                    }
+                    ta.remove();
+                }
+
+                const labelEl = shareNoteBtn.querySelector('span');
+                if (labelEl) {
+                    const orig = labelEl.textContent;
+                    labelEl.textContent = copied ? 'Copied!' : 'Link Ready';
+                    setTimeout(() => { labelEl.textContent = orig; }, 2000);
+                }
+                if (!copied) {
+                    window.prompt('Copy your shareable Notebook link:', shareUrl);
                 }
             });
         }
@@ -1934,14 +2012,14 @@ class Editor {
                     </button>
                 `;
             } else if (type === 'shape') {
-                const shapeColors = ['#6366f1', '#10b981', '#ef4444', '#f59e0b', '#0f172a'];
+                const shapeColors = this.getThemeShapeColors();
                 const curW = Math.round(el.offsetWidth || parseFloat(el.style.width) || 100);
                 const curH = Math.round(el.offsetHeight || parseFloat(el.style.height) || 80);
                 const curRot = Math.round(parseFloat(el.getAttribute('data-rotation')) || 0);
                 floatingToolbar.innerHTML = `
                     <div style="display: flex; gap: 4px; border-right: 1px solid var(--border-color); padding-right: 6px; margin-right: 2px;">
                         ${shapeColors.map(c => `
-                            <div class="shape-color-swatch" style="background-color: ${c}; width: 14px; height: 14px; border-radius: 50%; cursor: pointer; border: 1px solid rgba(0,0,0,0.2);" data-color="${c}"></div>
+                            <div class="shape-color-swatch" style="background-color: ${c}; width: 15px; height: 15px; border-radius: 50%; cursor: pointer; border: 1.5px solid var(--border-color);" data-color="${c}"></div>
                         `).join('')}
                     </div>
                     <label style="font-size: 0.7rem; color: var(--text-muted); display: inline-flex; align-items: center; gap: 3px;">W

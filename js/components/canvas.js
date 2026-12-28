@@ -6,12 +6,15 @@ class CanvasBoard {
 
         // Shared / Overlay state
         this.isDrawing = false;
-        this.color = '#6366f1';
         this.lineWidth = 4;
         this.tool = 'brush';
         this.shapeTools = new Set(['line', 'arrow', 'rect', 'circle', 'triangle', 'rhombus']);
         this.canvas = null;
         this.ctx = null;
+        this.sharedBoardPayload = null;
+        this.sharedDrawingData = null;
+        this.standaloneDrawingData = null;
+        this._themeObserver = null;
 
         // Miro Whiteboard state
         this.storageKey = 'studenthub_miro_whiteboard_v1';
@@ -26,13 +29,17 @@ class CanvasBoard {
         this.activeTool = 'select'; // select, pan, pen, highlighter, eraser, sticky, text, shape, connector, frame
         this.activeShape = 'rect'; // rect, roundRect, circle, triangle, rhombus
         this.stickyColor = '#fef08a';
-        this.strokeColor = '#1e293b';
+        this.strokeColor = this.getThemeStrokeColors()[0];
+        this.color = this.strokeColor;
         this.fillColor = '#e0e7ff';
         this.strokeWidth = 3;
         this.panX = 0;
         this.panY = 0;
         this.zoom = 1;
         this.spacePressed = false;
+        this.clipboardItem = null;
+        this._pasteOffset = 0;
+        this._imageCache = new Map();
         this._cleanupFns = [];
         this.exportPrefs = {
             format: 'png', // 'png' | 'svg' | 'json'
@@ -40,6 +47,19 @@ class CanvasBoard {
             background: 'solid', // 'solid' | 'grid' | 'transparent'
             scale: 2 // 1 | 2 | 3
         };
+    }
+
+    isDarkTheme() {
+        return document.body.classList.contains('theme-dark') ||
+            document.body.classList.contains('dark-mode') ||
+            document.documentElement.getAttribute('data-theme') === 'dark';
+    }
+
+    getThemeStrokeColors() {
+        if (this.isDarkTheme()) {
+            return ['#f8fafc', '#818cf8', '#38bdf8', '#34d399', '#fbbf24', '#f87171'];
+        }
+        return ['#1e293b', '#4f46e5', '#0284c7', '#059669', '#d97706', '#dc2626'];
     }
 
     isShapeTool(tool = this.tool) {
@@ -73,7 +93,10 @@ class CanvasBoard {
         this.loadBoardState();
 
         const stickyPalette = ['#fef08a', '#fed7aa', '#fbcfe8', '#ddd6fe', '#bfdbfe', '#bbf7d0'];
-        const strokePalette = ['#1e293b', '#4f46e5', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444'];
+        const strokePalette = this.getThemeStrokeColors();
+        if (!strokePalette.some(c => c.toLowerCase() === (this.strokeColor || '').toLowerCase())) {
+            this.strokeColor = strokePalette[0];
+        }
 
         container.innerHTML = `
             <div class="miro-workspace-layout" id="miro-workspace-layout">
@@ -132,6 +155,10 @@ class CanvasBoard {
 
                 <!-- Top-Right Board Actions -->
                 <div class="miro-floating-pill miro-top-right">
+                    <button class="miro-icon-btn" id="miro-btn-share" title="Copy shareable link to this canvas">
+                        <i data-lucide="share-2" style="width:14px;height:14px;color:#4f46e5;"></i>
+                        <span>Share</span>
+                    </button>
                     <button class="miro-icon-btn" id="miro-btn-save-note" title="Save drawing as a Note in StudentHub">
                         <i data-lucide="file-plus" style="width:14px;height:14px;color:#4f46e5;"></i>
                         <span>Save to Notes</span>
@@ -213,7 +240,7 @@ class CanvasBoard {
 
                     <div id="miro-flyout-stroke" style="display:none;flex-direction:column;gap:8px;">
                         <div class="miro-flyout-title">Stroke Color</div>
-                        <div class="miro-swatch-grid">
+                        <div class="miro-swatch-grid" id="miro-stroke-swatches">
                             ${strokePalette.map(c => `
                                 <button class="miro-swatch ${this.strokeColor === c ? 'active' : ''}" data-stroke-color="${c}" style="background:${c};"></button>
                             `).join('')}
@@ -508,6 +535,20 @@ class CanvasBoard {
 
     loadBoardState() {
         try {
+            if (this.sharedBoardPayload && Array.isArray(this.sharedBoardPayload.items)) {
+                const payload = this.sharedBoardPayload;
+                this.sharedBoardPayload = null;
+                this.currentBoardId = 'board_shared_' + Date.now().toString(36);
+                this.items = payload.items;
+                this.boardTitle = payload.title || 'Shared Canvas';
+                this.panX = typeof payload.panX === 'number' ? payload.panX : 0;
+                this.panY = typeof payload.panY === 'number' ? payload.panY : 0;
+                this.zoom = typeof payload.zoom === 'number' ? payload.zoom : 1;
+                this.history = [JSON.stringify(this.items)];
+                this.historyIndex = 0;
+                this.saveBoardState();
+                return;
+            }
             const boards = this.getSavedBoards();
             const activeId = localStorage.getItem(this.activeBoardStorageKey);
             let board = boards.find(b => b.id === activeId) || boards[0];
@@ -698,9 +739,12 @@ class CanvasBoard {
         });
         shell.querySelector('#miro-btn-fit').addEventListener('click', () => this.fitToScreen());
         shell.querySelector('#miro-btn-save').addEventListener('click', () => this.saveBoardState(true));
+        shell.querySelector('#miro-btn-share').addEventListener('click', () => this.copyShareableBoardLink(shell));
         shell.querySelector('#miro-btn-boards').addEventListener('click', () => this.openBoardsModal());
         shell.querySelector('#miro-btn-save-note').addEventListener('click', () => this.saveBoardToNotes());
         shell.querySelector('#miro-btn-export').addEventListener('click', () => this.openExportModal());
+
+        this.setupWhiteboardThemeSync(shell);
 
         // Saved Boards modal controls
         shell.querySelector('#miro-close-boards').addEventListener('click', () => {
@@ -801,6 +845,7 @@ class CanvasBoard {
             }
 
             if (this.activeTool === 'sticky') {
+                e.preventDefault();
                 const w = 180;
                 const h = 180;
                 const sticky = {
@@ -824,6 +869,7 @@ class CanvasBoard {
             }
 
             if (this.activeTool === 'text') {
+                e.preventDefault();
                 const textItem = {
                     id: this.genId(),
                     type: 'text',
@@ -1107,9 +1153,32 @@ class CanvasBoard {
                 this.redo();
                 return;
             }
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') {
+                if (this.selectedId) {
+                    e.preventDefault();
+                    this.copySelected();
+                }
+                return;
+            }
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'x') {
+                if (this.selectedId) {
+                    e.preventDefault();
+                    this.copySelected();
+                    this.deleteSelected();
+                }
+                return;
+            }
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') {
                 e.preventDefault();
                 this.duplicateSelected();
+                return;
+            }
+            if (e.key === 'Enter' && this.selectedId) {
+                const sel = this.items.find(i => i.id === this.selectedId);
+                if (sel && ['sticky', 'text', 'shape', 'frame'].includes(sel.type)) {
+                    e.preventDefault();
+                    this.openInlineEditor(sel);
+                }
                 return;
             }
             if (e.key === 'Delete' || e.key === 'Backspace') {
@@ -1146,9 +1215,19 @@ class CanvasBoard {
 
         window.addEventListener('keydown', onKeyDown);
         window.addEventListener('keyup', onKeyUp);
+
+        const onPaste = (e) => {
+            if (!document.body.contains(this.shell)) return;
+            const tag = (document.activeElement?.tagName || '').toLowerCase();
+            if (tag === 'input' || tag === 'textarea') return;
+            this.handlePasteEvent(e);
+        };
+        window.addEventListener('paste', onPaste);
+
         this._cleanupFns.push(() => {
             window.removeEventListener('keydown', onKeyDown);
             window.removeEventListener('keyup', onKeyUp);
+            window.removeEventListener('paste', onPaste);
         });
     }
 
@@ -1327,9 +1406,120 @@ class CanvasBoard {
         return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
     }
 
+    copySelected() {
+        if (!this.selectedId) return;
+        const orig = this.items.find(i => i.id === this.selectedId);
+        if (!orig) return;
+        this.clipboardItem = JSON.parse(JSON.stringify(orig));
+        this._pasteOffset = 24;
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            const payload = orig.text ? orig.text : (orig.title || '');
+            if (payload) navigator.clipboard.writeText(payload).catch(() => {});
+        }
+    }
+
+    handlePasteEvent(e) {
+        const cd = e.clipboardData;
+        if (cd && cd.items) {
+            for (const clipItem of cd.items) {
+                if (clipItem.type && clipItem.type.startsWith('image/')) {
+                    const file = clipItem.getAsFile();
+                    if (!file) continue;
+                    e.preventDefault();
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                        const img = new Image();
+                        img.onload = () => {
+                            const rect = this.shell ? this.shell.getBoundingClientRect() : { width: 800, height: 500 };
+                            const center = this.screenToWorld(rect.width / 2, rect.height / 2);
+                            const maxW = 360;
+                            const scale = img.width > maxW ? maxW / img.width : 1;
+                            const w = Math.round(img.width * scale);
+                            const h = Math.round(img.height * scale);
+                            const imageItem = {
+                                id: this.genId(),
+                                type: 'image',
+                                x: center.x - w / 2,
+                                y: center.y - h / 2,
+                                w,
+                                h,
+                                src: reader.result
+                            };
+                            this.items.push(imageItem);
+                            this.selectedId = imageItem.id;
+                            this.activeTool = 'select';
+                            this.pushHistory();
+                            this.updateToolUI();
+                            this.renderBoard();
+                        };
+                        img.src = reader.result;
+                    };
+                    reader.readAsDataURL(file);
+                    return;
+                }
+            }
+        }
+
+        // If we have an internal copied item, paste that first
+        if (this.clipboardItem) {
+            e.preventDefault();
+            this.pasteClipboardItem();
+            return;
+        }
+
+        // Otherwise paste external plain text as a new editable Text item
+        const text = cd?.getData('text/plain');
+        if (text && text.trim()) {
+            e.preventDefault();
+            const rect = this.shell ? this.shell.getBoundingClientRect() : { width: 800, height: 500 };
+            const center = this.screenToWorld(rect.width / 2, rect.height / 2);
+            const textItem = {
+                id: this.genId(),
+                type: 'text',
+                x: center.x - 110,
+                y: center.y - 20,
+                w: 240,
+                h: 60,
+                color: this.strokeColor,
+                fontSize: 18,
+                text: text.trim()
+            };
+            this.items.push(textItem);
+            this.selectedId = textItem.id;
+            this.activeTool = 'select';
+            this.pushHistory();
+            this.updateToolUI();
+            this.renderBoard();
+        }
+    }
+
+    pasteClipboardItem() {
+        if (!this.clipboardItem) return;
+        const copy = JSON.parse(JSON.stringify(this.clipboardItem));
+        copy.id = this.genId();
+        const off = this._pasteOffset || 24;
+        if (copy.type === 'connector') {
+            copy.x1 += off; copy.y1 += off; copy.x2 += off; copy.y2 += off;
+        } else if (copy.type === 'stroke') {
+            copy.points = copy.points.map(p => ({ x: p.x + off, y: p.y + off }));
+        } else {
+            copy.x += off; copy.y += off;
+        }
+        this._pasteOffset = off + 24;
+        this.items.push(copy);
+        this.selectedId = copy.id;
+        this.activeTool = 'select';
+        this.pushHistory();
+        this.updateToolUI();
+        this.renderBoard();
+    }
+
     closeInlineEditor() {
         const existing = this.shell?.querySelector('.miro-inline-editor');
-        if (existing) existing.remove();
+        if (existing) {
+            if (typeof existing._commit === 'function') existing._commit();
+            else existing.remove();
+        }
     }
 
     openInlineEditor(item) {
@@ -1343,7 +1533,7 @@ class CanvasBoard {
         editor.value = isFrame ? (item.title || '') : (item.text || '');
         editor.style.left = `${sp.x}px`;
         editor.style.top = `${sp.y}px`;
-        editor.style.width = `${Math.max(120, item.w * this.zoom)}px`;
+        editor.style.width = `${Math.max(140, item.w * this.zoom)}px`;
         editor.style.height = `${isFrame ? 34 : Math.max(60, item.h * this.zoom)}px`;
         editor.style.fontSize = `${Math.max(12, (item.fontSize || 15) * this.zoom)}px`;
         if (item.type === 'sticky') {
@@ -1352,7 +1542,10 @@ class CanvasBoard {
             editor.style.textAlign = 'center';
         }
 
+        let committed = false;
         const commit = () => {
+            if (committed) return;
+            committed = true;
             if (isFrame) {
                 item.title = editor.value.trim() || 'Frame';
             } else {
@@ -1362,18 +1555,22 @@ class CanvasBoard {
             this.pushHistory();
             this.renderBoard();
         };
+        editor._commit = commit;
 
+        editor.addEventListener('mousedown', (e) => e.stopPropagation());
         editor.addEventListener('blur', commit);
         editor.addEventListener('keydown', (e) => {
             if (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey || isFrame))) {
                 e.preventDefault();
-                editor.blur();
+                commit();
             }
         });
 
         this.shell.appendChild(editor);
-        editor.focus();
-        editor.select();
+        requestAnimationFrame(() => {
+            editor.focus();
+            editor.select();
+        });
     }
 
     renderBoard() {
@@ -1494,6 +1691,17 @@ class CanvasBoard {
             ctx.moveTo(item.x2, item.y2);
             ctx.lineTo(item.x2 - headLen * Math.cos(angle + Math.PI / 6), item.y2 - headLen * Math.sin(angle + Math.PI / 6));
             ctx.stroke();
+        } else if (item.type === 'image' && item.src) {
+            let img = this._imageCache.get(item.src);
+            if (!img) {
+                img = new Image();
+                img.onload = () => this.renderBoard();
+                img.src = item.src;
+                this._imageCache.set(item.src, img);
+            }
+            if (img.complete && img.naturalWidth > 0) {
+                ctx.drawImage(img, item.x, item.y, item.w, item.h);
+            }
         } else if (item.type === 'stroke' && item.points.length > 0) {
             ctx.globalAlpha = item.alpha ?? 1;
             ctx.strokeStyle = item.color || '#1e293b';
@@ -1862,7 +2070,18 @@ class CanvasBoard {
                 const h2x = item.x2 - headLen * Math.cos(angle + Math.PI / 6);
                 const h2y = item.y2 - headLen * Math.sin(angle + Math.PI / 6);
                 parts.push(`<path d="M ${item.x1} ${item.y1} L ${item.x2} ${item.y2} M ${item.x2} ${item.y2} L ${h1x} ${h1y} M ${item.x2} ${item.y2} L ${h2x} ${h2y}" fill="none" stroke="${esc(item.color || '#1e293b')}" stroke-width="${item.width || 2.5}" stroke-linecap="round" />`);
-            } else if (item.type === 'stroke' && item.points.length > 0) {
+            } else if (item.type === 'image' && item.src) {
+            let img = this._imageCache.get(item.src);
+            if (!img) {
+                img = new Image();
+                img.onload = () => this.renderBoard();
+                img.src = item.src;
+                this._imageCache.set(item.src, img);
+            }
+            if (img.complete && img.naturalWidth > 0) {
+                ctx.drawImage(img, item.x, item.y, item.w, item.h);
+            }
+        } else if (item.type === 'stroke' && item.points.length > 0) {
                 const d = item.points.map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ');
                 parts.push(`<path d="${d}" fill="none" stroke="${esc(item.color || '#1e293b')}" stroke-width="${item.width || 3}" stroke-opacity="${item.alpha ?? 1}" stroke-linecap="round" stroke-linejoin="round" />`);
             }
@@ -1909,43 +2128,130 @@ class CanvasBoard {
     // 2. NOTE INSIGHT SKETCH OVERLAY (Notes Editor Overlay Mode)
     // =========================================================================
 
+    async copyShareableText(text) {
+        let copied = false;
+        try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(text);
+                copied = true;
+            }
+        } catch (_) {
+            copied = false;
+        }
+        if (!copied) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                copied = document.execCommand('copy');
+            } catch (_) {
+                copied = false;
+            }
+            ta.remove();
+        }
+        return copied;
+    }
+
+    async copyShareableBoardLink(shell) {
+        const payload = {
+            title: this.boardTitle || 'Shared Canvas',
+            items: this.items || [],
+            panX: this.panX || 0,
+            panY: this.panY || 0,
+            zoom: this.zoom || 1
+        };
+        const json = JSON.stringify(payload);
+        const encoded = btoa(unescape(encodeURIComponent(json)));
+        const shareUrl = `${window.location.origin}${window.location.pathname}#canvas?board=${encodeURIComponent(encoded)}`;
+        const copied = await this.copyShareableText(shareUrl);
+
+        const shareBtn = shell.querySelector('#miro-btn-share');
+        const label = shareBtn ? shareBtn.querySelector('span') : null;
+        if (label) {
+            const orig = label.textContent;
+            label.textContent = copied ? 'Copied!' : 'Link Ready';
+            setTimeout(() => { label.textContent = orig; }, 2000);
+        }
+        if (!copied) {
+            window.prompt('Copy your shareable Drawing Canvas link:', shareUrl);
+        }
+    }
+
+    setupWhiteboardThemeSync(shell) {
+        const syncStrokePalette = () => {
+            const swatchGrid = shell.querySelector('#miro-stroke-swatches');
+            if (!swatchGrid || !document.body.contains(swatchGrid)) return;
+            const prevDefault = this.isDarkTheme() ? '#1e293b' : '#f8fafc';
+            const palette = this.getThemeStrokeColors();
+            if (this.strokeColor.toLowerCase() === prevDefault || !palette.some(c => c.toLowerCase() === this.strokeColor.toLowerCase())) {
+                this.strokeColor = palette[0];
+            }
+            swatchGrid.innerHTML = palette.map(c => `
+                <button class="miro-swatch ${this.strokeColor.toLowerCase() === c.toLowerCase() ? 'active' : ''}" data-stroke-color="${c}" style="background:${c};"></button>
+            `).join('');
+            swatchGrid.querySelectorAll('[data-stroke-color]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    this.strokeColor = btn.dataset.strokeColor;
+                    swatchGrid.querySelectorAll('[data-stroke-color]').forEach(b => b.classList.toggle('active', b === btn));
+                });
+            });
+        };
+
+        const observer = new MutationObserver((mutations) => {
+            if (mutations.some(m => m.attributeName === 'class' || m.attributeName === 'data-theme')) {
+                syncStrokePalette();
+            }
+        });
+        observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+        observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+        this._cleanupFns.push(() => observer.disconnect());
+    }
+
     renderOverlay(container, note = null) {
+        const themeColors = this.getThemeStrokeColors();
+        if (!themeColors.some(c => c.toLowerCase() === (this.color || '').toLowerCase())) {
+            this.color = themeColors[0];
+        }
         container.innerHTML = `
             <div>
                 <div class="canvas-toolbar">
-                    <span style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); margin-right: 10px;">
+                    <span class="canvas-toolbar-title">
                         NOTE INSIGHT SKETCH
                     </span>
                     
                     <div class="tool-group">
-                        <button class="btn btn-secondary btn-sm tool-btn ${this.tool === 'brush' ? 'active' : ''}" id="btn-draw-brush" data-tool="brush" title="Pen" style="display: flex; align-items: center; gap: 6px;"><i data-lucide="brush" style="width: 14px; height: 14px;"></i><span style="font-size: 0.7rem; font-weight: 600;">Pen</span></button>
-                        <button class="btn btn-secondary btn-sm tool-btn ${this.tool === 'highlighter' ? 'active' : ''}" id="btn-draw-highlighter" data-tool="highlighter" title="Highlighter" style="display: flex; align-items: center; gap: 6px;"><i data-lucide="highlighter" style="width: 14px; height: 14px;"></i><span style="font-size: 0.7rem; font-weight: 600;">Highlighter</span></button>
-                        <button class="btn btn-secondary btn-sm tool-btn ${this.tool === 'eraser' ? 'active' : ''}" id="btn-draw-eraser" data-tool="eraser" title="Eraser" style="display: flex; align-items: center; gap: 6px;"><i data-lucide="eraser" style="width: 14px; height: 14px;"></i><span style="font-size: 0.7rem; font-weight: 600;">Eraser</span></button>
+                        <button class="btn btn-secondary btn-sm tool-btn ${this.tool === 'brush' ? 'active' : ''}" id="btn-draw-brush" data-tool="brush" title="Pen"><i data-lucide="pen-tool"></i><span>Pen</span></button>
+                        <button class="btn btn-secondary btn-sm tool-btn ${this.tool === 'highlighter' ? 'active' : ''}" id="btn-draw-highlighter" data-tool="highlighter" title="Highlighter"><i data-lucide="highlighter"></i><span>Highlighter</span></button>
+                        <button class="btn btn-secondary btn-sm tool-btn ${this.tool === 'eraser' ? 'active' : ''}" id="btn-draw-eraser" data-tool="eraser" title="Eraser"><i data-lucide="eraser"></i><span>Eraser</span></button>
                     </div>
 
                     <div class="tool-group" aria-label="Shapes">
-                        <button class="btn btn-secondary btn-sm tool-btn ${this.tool === 'line' ? 'active' : ''}" id="btn-shape-line" data-tool="line" title="Line (hold Shift to snap 45°)"><i data-lucide="minus" style="width: 14px; height: 14px;"></i></button>
-                        <button class="btn btn-secondary btn-sm tool-btn ${this.tool === 'arrow' ? 'active' : ''}" id="btn-shape-arrow" data-tool="arrow" title="Arrow (hold Shift to snap 45°)"><i data-lucide="arrow-up-right" style="width: 14px; height: 14px;"></i></button>
-                        <button class="btn btn-secondary btn-sm tool-btn ${this.tool === 'rect' ? 'active' : ''}" id="btn-shape-rect" data-tool="rect" title="Rectangle (hold Shift for Square)"><i data-lucide="square" style="width: 14px; height: 14px;"></i></button>
-                        <button class="btn btn-secondary btn-sm tool-btn ${this.tool === 'circle' ? 'active' : ''}" id="btn-shape-circle" data-tool="circle" title="Ellipse / Circle (hold Shift for Circle)"><i data-lucide="circle" style="width: 14px; height: 14px;"></i></button>
-                        <button class="btn btn-secondary btn-sm tool-btn ${this.tool === 'triangle' ? 'active' : ''}" id="btn-shape-triangle" data-tool="triangle" title="Triangle"><i data-lucide="triangle" style="width: 14px; height: 14px;"></i></button>
-                        <button class="btn btn-secondary btn-sm tool-btn ${this.tool === 'rhombus' ? 'active' : ''}" id="btn-shape-rhombus" data-tool="rhombus" title="Diamond / Rhombus"><i data-lucide="diamond" style="width: 14px; height: 14px;"></i></button>
+                        <button class="btn btn-secondary btn-sm tool-btn ${this.tool === 'line' ? 'active' : ''}" id="btn-shape-line" data-tool="line" title="Line (hold Shift to snap 45°)"><i data-lucide="minus"></i></button>
+                        <button class="btn btn-secondary btn-sm tool-btn ${this.tool === 'arrow' ? 'active' : ''}" id="btn-shape-arrow" data-tool="arrow" title="Arrow (hold Shift to snap 45°)"><i data-lucide="arrow-up-right"></i></button>
+                        <button class="btn btn-secondary btn-sm tool-btn ${this.tool === 'rect' ? 'active' : ''}" id="btn-shape-rect" data-tool="rect" title="Rectangle (hold Shift for Square)"><i data-lucide="square"></i></button>
+                        <button class="btn btn-secondary btn-sm tool-btn ${this.tool === 'circle' ? 'active' : ''}" id="btn-shape-circle" data-tool="circle" title="Ellipse / Circle (hold Shift for Circle)"><i data-lucide="circle"></i></button>
+                        <button class="btn btn-secondary btn-sm tool-btn ${this.tool === 'triangle' ? 'active' : ''}" id="btn-shape-triangle" data-tool="triangle" title="Triangle"><i data-lucide="triangle"></i></button>
+                        <button class="btn btn-secondary btn-sm tool-btn ${this.tool === 'rhombus' ? 'active' : ''}" id="btn-shape-rhombus" data-tool="rhombus" title="Diamond / Rhombus"><i data-lucide="diamond"></i></button>
+                    </div>
+
+                    <div class="tool-group" id="canvas-color-group">
+                        ${themeColors.map(c => `
+                            <div class="color-dot ${this.color.toLowerCase() === c.toLowerCase() ? 'active' : ''}" style="background-color: ${c};" data-color="${c}"></div>
+                        `).join('')}
                     </div>
 
                     <div class="tool-group">
-                        <div class="color-dot active" style="background-color: #6366f1;" data-color="#6366f1"></div>
-                        <div class="color-dot" style="background-color: #10b981;" data-color="#10b981"></div>
-                        <div class="color-dot" style="background-color: #ef4444;" data-color="#ef4444"></div>
-                        <div class="color-dot" style="background-color: #f59e0b;" data-color="#f59e0b"></div>
-                        <div class="color-dot" style="background-color: #f8fafc;" data-color="#f8fafc"></div>
+                        <input type="range" id="brush-width" min="1" max="20" value="${this.lineWidth}" style="width: 60px;">
+                        <span id="brush-width-lbl" style="font-size: 0.75rem; font-family: var(--font-mono);">${this.lineWidth}px</span>
                     </div>
 
-                    <div class="tool-group">
-                        <input type="range" id="brush-width" min="1" max="20" value="4" style="width: 60px;">
-                        <span id="brush-width-lbl" style="font-size: 0.75rem; font-family: var(--font-mono);">4px</span>
+                    <div style="margin-left: auto; display: inline-flex; align-items: center; gap: 6px;">
+                        <button class="btn btn-secondary btn-sm" id="btn-draw-share" title="Copy shareable link"><i data-lucide="share-2"></i><span>Share</span></button>
+                        <button class="btn btn-secondary btn-sm" id="btn-draw-clear" title="Clear sketch"><i data-lucide="rotate-ccw"></i><span>Clear</span></button>
                     </div>
-
-                    <button class="btn btn-secondary btn-sm" id="btn-draw-clear" style="margin-left: auto;"><i data-lucide="refresh-cw" style="width: 12px; height: 12px;"></i>Clear</button>
                 </div>
 
                 <div class="canvas-element-wrapper" style="height: 100%; border: none; background-color: transparent;">
@@ -1975,12 +2281,13 @@ class CanvasBoard {
         this.ctx.lineCap = 'round';
         this.ctx.lineJoin = 'round';
 
-        if (this.note && this.note.drawingData) {
+        const initialSrc = (this.note && this.note.drawingData) || this.sharedDrawingData;
+        if (initialSrc) {
             const img = new Image();
             img.onload = () => {
                 this.ctx.drawImage(img, 0, 0, rect.width, rect.height);
             };
-            img.src = this.note.drawingData;
+            img.src = initialSrc;
         }
     }
 
@@ -2127,26 +2434,75 @@ class CanvasBoard {
             });
         });
 
+        const shareBtn = container.querySelector('#btn-draw-share');
+        if (shareBtn) {
+            shareBtn.addEventListener('click', async () => {
+                let dataUrl = this.canvas.toDataURL('image/webp', 0.82);
+                if (!dataUrl || !dataUrl.startsWith('data:image/webp')) {
+                    dataUrl = this.canvas.toDataURL('image/png');
+                }
+                const shareUrl = `${window.location.origin}${window.location.pathname}#canvas?drawing=${encodeURIComponent(dataUrl)}`;
+                const copied = await this.copyShareableText(shareUrl);
+                const label = shareBtn.querySelector('span');
+                if (label) {
+                    const orig = label.textContent;
+                    label.textContent = copied ? 'Copied!' : 'Link Ready';
+                    setTimeout(() => { label.textContent = orig; }, 2000);
+                }
+                if (!copied) {
+                    window.prompt('Copy your shareable Drawing Canvas link:', shareUrl);
+                }
+            });
+        }
+
         container.querySelector('#btn-draw-clear').addEventListener('click', () => {
             this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+            this.sharedDrawingData = null;
             if (this.note) {
                 delete this.note.drawingData;
                 this.app.saveToLocalStorage();
             }
         });
 
-        const dots = container.querySelectorAll('.color-dot');
-        dots.forEach(dot => {
-            dot.addEventListener('click', () => {
-                dots.forEach(d => d.classList.remove('active'));
-                dot.classList.add('active');
-                this.color = dot.getAttribute('data-color');
-                if (this.tool === 'eraser') {
-                    this.tool = 'brush';
-                    brushBtn.click();
+        const bindOverlayDots = () => {
+            const dots = container.querySelectorAll('.color-dot');
+            dots.forEach(dot => {
+                dot.addEventListener('click', () => {
+                    dots.forEach(d => d.classList.remove('active'));
+                    dot.classList.add('active');
+                    this.color = dot.getAttribute('data-color');
+                    if (this.tool === 'eraser') {
+                        this.tool = 'brush';
+                        brushBtn.click();
+                    }
+                });
+            });
+        };
+        bindOverlayDots();
+
+        const overlayColorGroup = container.querySelector('#canvas-color-group');
+        if (overlayColorGroup) {
+            const observer = new MutationObserver((mutations) => {
+                if (!document.body.contains(overlayColorGroup)) {
+                    observer.disconnect();
+                    return;
+                }
+                if (mutations.some(m => m.attributeName === 'class' || m.attributeName === 'data-theme')) {
+                    const prevDefault = this.isDarkTheme() ? '#1e293b' : '#f8fafc';
+                    const palette = this.getThemeStrokeColors();
+                    if (this.color.toLowerCase() === prevDefault || !palette.some(c => c.toLowerCase() === this.color.toLowerCase())) {
+                        this.color = palette[0];
+                    }
+                    overlayColorGroup.innerHTML = palette.map(c => `
+                        <div class="color-dot ${this.color.toLowerCase() === c.toLowerCase() ? 'active' : ''}" style="background-color: ${c};" data-color="${c}"></div>
+                    `).join('');
+                    bindOverlayDots();
                 }
             });
-        });
+            observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+            observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+            this._cleanupFns.push(() => observer.disconnect());
+        }
 
         const toolbar = container.querySelector('.canvas-toolbar');
         if (toolbar && this.isOverlay) {
