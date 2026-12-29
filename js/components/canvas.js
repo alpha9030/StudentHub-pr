@@ -25,6 +25,7 @@ class CanvasBoard {
         this.historyIndex = -1;
         this.selectedId = null;
         this.activeTool = 'select'; // select, pan, pen, highlighter, eraser, sticky, text, shape, connector, frame
+        this.flyoutOpen = false;
         this.activeShape = 'rect'; // rect, roundRect, circle, triangle, rhombus
         this.stickyColor = '#fef08a';
         this.strokeColor = this.getThemeStrokeColors()[0];
@@ -581,8 +582,8 @@ class CanvasBoard {
         fShape.style.display = this.activeTool === 'shape' ? 'flex' : 'none';
         fStroke.style.display = ['pen', 'highlighter', 'connector', 'text', 'frame'].includes(this.activeTool) ? 'flex' : 'none';
 
-        const open = this.activeTool === 'sticky' || this.activeTool === 'shape' || ['pen', 'highlighter', 'connector'].includes(this.activeTool);
-        flyout.classList.toggle('open', open);
+        const supportsFlyout = this.activeTool === 'sticky' || this.activeTool === 'shape' || ['pen', 'highlighter', 'connector'].includes(this.activeTool);
+        flyout.classList.toggle('open', Boolean(supportsFlyout && this.flyoutOpen));
 
         const zoomLbl = this.shell.querySelector('#miro-btn-zoom-reset');
         if (zoomLbl) zoomLbl.textContent = `${Math.round(this.zoom * 100)}%`;
@@ -642,7 +643,14 @@ class CanvasBoard {
         // Left dock tools
         shell.querySelectorAll('[data-miro-tool]').forEach(btn => {
             btn.addEventListener('click', () => {
-                this.activeTool = btn.getAttribute('data-miro-tool');
+                const tool = btn.getAttribute('data-miro-tool');
+                const hasFlyout = ['sticky', 'shape', 'pen', 'highlighter', 'connector'].includes(tool);
+                if (tool === this.activeTool && hasFlyout) {
+                    this.flyoutOpen = !this.flyoutOpen;
+                } else {
+                    this.activeTool = tool;
+                    this.flyoutOpen = hasFlyout;
+                }
                 if (this.activeTool !== 'select') this.selectedId = null;
                 this.updateToolUI();
                 this.renderBoard();
@@ -675,6 +683,8 @@ class CanvasBoard {
             btn.addEventListener('click', () => {
                 this.strokeColor = btn.getAttribute('data-stroke-color');
                 shell.querySelectorAll('[data-stroke-color]').forEach(b => b.classList.toggle('active', b === btn));
+                this.flyoutOpen = false;
+                this.updateToolUI();
             });
         });
 
@@ -2124,6 +2134,8 @@ class CanvasBoard {
                 btn.addEventListener('click', () => {
                     this.strokeColor = btn.dataset.strokeColor;
                     swatchGrid.querySelectorAll('[data-stroke-color]').forEach(b => b.classList.toggle('active', b === btn));
+                    this.flyoutOpen = false;
+                    this.updateToolUI();
                 });
             });
         };
