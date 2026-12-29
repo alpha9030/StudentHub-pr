@@ -48,14 +48,14 @@ class Editor {
         this.filterNotesList(query);
         
         // Find filtered list to check first matching note
-        let filteredNotes = this.app.notes;
+        let filteredNotes = this.app.sharedNotebookContext ? this.app.sharedNotebookContext.notes : this.app.notes;
         if (query) {
             filteredNotes = filteredNotes.filter(n => 
                 n.title.toLowerCase().includes(query) || 
                 n.content.toLowerCase().includes(query) || 
                 n.category.toLowerCase().includes(query)
             );
-        } else if (this.app.activeFolderId) {
+        } else if (this.app.activeFolderId && !this.app.sharedNotebookContext) {
             filteredNotes = filteredNotes.filter(n => n.folderId === this.app.activeFolderId);
         }
 
@@ -101,8 +101,11 @@ class Editor {
             const color = folder.id === 'f-dsa' ? '#6366f1' : (folder.id === 'f-langs' ? '#10b981' : '#f59e0b');
             
             return `
-                <div class="notebook-binder-card" data-id="${folder.id}" style="border-top: 5px solid ${color};">
+                <div class="notebook-binder-card" data-id="${folder.id}" style="border-top: 5px solid ${color}; position: relative;">
                     <div class="binder-spine" style="background-color: ${color}; font-size: 0.7rem;"></div>
+                    <button type="button" class="binder-share-btn" data-folder-id="${folder.id}" title="Share Notebook">
+                        <i data-lucide="share-2" style="width: 14px; height: 14px;"></i>
+                    </button>
                     <div class="binder-cover">
                         <i data-lucide="${folder.icon || 'folder'}" style="color: ${color}; width: 36px; height: 36px; margin-bottom: 16px;"></i>
                         <h3 class="binder-title">${folder.name}</h3>
@@ -126,6 +129,22 @@ class Editor {
     }
 
     setupBookshelfEvents(container) {
+        container.querySelectorAll('.binder-share-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const folderId = btn.getAttribute('data-folder-id');
+                const folder = this.app.folders.find(f => f.id === folderId);
+                if (!folder || typeof this.app.openShareModal !== 'function') return;
+                this.app.openShareModal({
+                    localKey: 'notebook:' + folder.id,
+                    docType: 'notebook',
+                    title: folder.name,
+                    typeLabel: 'notebook',
+                    getPayload: () => this.app.buildNotebookSharePayload(folder.id)
+                });
+            });
+        });
+
         container.querySelectorAll('.notebook-binder-card').forEach(card => {
             card.addEventListener('click', () => {
                 const folderId = card.getAttribute('data-id');
@@ -154,7 +173,7 @@ class Editor {
         const listContainer = document.getElementById('note-selector-list');
         if (!listContainer) return;
 
-        let filtered = this.app.notes;
+        let filtered = this.app.sharedNotebookContext ? this.app.sharedNotebookContext.notes : this.app.notes;
         
         // If there's a search query, bypass folder/tag constraints to make it global search
         if (query) {
@@ -163,7 +182,7 @@ class Editor {
                 n.content.toLowerCase().includes(query) || 
                 n.category.toLowerCase().includes(query)
             );
-        } else {
+        } else if (!this.app.sharedNotebookContext) {
             // Otherwise, apply folder and tag constraints normally
             if (this.app.activeFolderId) {
                 filtered = filtered.filter(n => n.folderId === this.app.activeFolderId);
@@ -173,8 +192,17 @@ class Editor {
             }
         }
 
+        const activeFolder = this.app.folders.find(f => f.id === this.app.activeFolderId);
+        const showShareNbBtn = Boolean(activeFolder && !this.app.sharedNotebookContext && !query);
+
         listContainer.innerHTML = `
-            <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); margin-bottom: 12px; letter-spacing: 0.5px;">NOTES LIST (${filtered.length})</div>
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+                <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); letter-spacing: 0.5px;">NOTES LIST (${filtered.length})</div>
+                ${showShareNbBtn ? `
+                <button type="button" class="icon-btn" id="btn-share-current-notebook" title="Share this Notebook" style="padding: 4px 6px;">
+                    <i data-lucide="share-2" style="width: 14px; height: 14px; color: #4f46e5;"></i>
+                </button>` : ''}
+            </div>
             <div style="display: flex; flex-direction: column; gap: 8px;">
                 ${filtered.map(note => `
                     <div class="folder-item ${this.app.activeNote && this.app.activeNote.id === note.id ? 'active' : ''}" data-id="${note.id}" style="border-left: 3px solid ${note.color || '#6366f1'}; padding-left: 8px;">
@@ -190,6 +218,19 @@ class Editor {
 
         lucide.createIcons();
 
+        const shareNbBtn = listContainer.querySelector('#btn-share-current-notebook');
+        if (shareNbBtn && activeFolder) {
+            shareNbBtn.addEventListener('click', () => {
+                this.app.openShareModal({
+                    localKey: 'notebook:' + activeFolder.id,
+                    docType: 'notebook',
+                    title: activeFolder.name,
+                    typeLabel: 'notebook',
+                    getPayload: () => this.app.buildNotebookSharePayload(activeFolder.id)
+                });
+            });
+        }
+
         // Wire item clicks
         listContainer.querySelectorAll('.folder-item').forEach(item => {
             item.addEventListener('click', () => {
@@ -197,18 +238,50 @@ class Editor {
                 item.classList.add('active');
                 
                 const noteId = item.getAttribute('data-id');
-                const note = this.app.notes.find(n => n.id === noteId);
+                const sourceNotes = this.app.sharedNotebookContext ? this.app.sharedNotebookContext.notes : this.app.notes;
+                const note = sourceNotes.find(n => n.id === noteId);
                 if (note) {
-                    // Update active folder context in case this was a global search
-                    this.app.activeFolderId = note.folderId;
-                    this.app.setupSidebarData();
-                    const sidebarFolder = document.querySelector(`.folder-item[data-id="${note.folderId}"]`);
-                    if (sidebarFolder) sidebarFolder.classList.add('active');
-                    
+                    if (!this.app.sharedNotebookContext) {
+                        this.app.activeFolderId = note.folderId;
+                        this.app.setupSidebarData();
+                        const sidebarFolder = document.querySelector(`.folder-item[data-id="${note.folderId}"]`);
+                        if (sidebarFolder) sidebarFolder.classList.add('active');
+                    }
                     this.loadNote(note);
                 }
             });
         });
+    }
+
+    applyRemoteNoteUpdate(remoteNote, effectiveAccess, allNotes = null) {
+        const accessChanged = this.sharedAccessMode !== effectiveAccess;
+        this.sharedAccessMode = effectiveAccess;
+
+        if (this.sharedDocMode === 'notebook' && Array.isArray(allNotes)) {
+            this.filterNotesList();
+        }
+
+        if (!remoteNote) return;
+        const pageContainer = document.getElementById('editor-active-page');
+        if (!pageContainer || accessChanged || !this.app.activeNote || this.app.activeNote.id !== remoteNote.id) {
+            this.loadNote(remoteNote);
+            return;
+        }
+
+        // Merge non-destructively into the currently open note
+        Object.assign(this.app.activeNote, remoteNote);
+        const titleInput = document.getElementById('note-title-input');
+        if (titleInput && document.activeElement !== titleInput && titleInput.value !== remoteNote.title) {
+            titleInput.value = remoteNote.title;
+        }
+        const textEdit = document.getElementById('note-text-edit');
+        if (textEdit && document.activeElement !== textEdit && textEdit.innerHTML !== remoteNote.content) {
+            textEdit.innerHTML = remoteNote.content;
+            if (effectiveAccess !== 'view') {
+                this.bindStickyNoteDragging(textEdit, this.app.activeNote);
+                this.bindShapeInteractions(textEdit, this.app.activeNote);
+            }
+        }
     }
 
     loadNote(note) {
@@ -529,30 +602,19 @@ class Editor {
             });
         }
 
-        // Shareable Notebook Link generation (MS Word / Excel style View vs Edit modal)
+        // Shareable Note Link generation (Server-backed Viewer/Editor + Real-Time Sync)
         const shareNoteBtn = document.getElementById('btn-note-share');
         if (shareNoteBtn) {
             shareNoteBtn.addEventListener('click', () => {
-                const payload = {
-                    title: (titleInput ? titleInput.value : note.title) || 'Shared Note',
-                    category: note.category || 'Programming Notes',
-                    template: note.template || 'Classic Notebook',
-                    content: (textEdit ? textEdit.innerHTML : note.content) || '',
-                    drawingData: note.drawingData || null,
-                    flowchart: note.flowchart || { nodes: [], links: [] },
-                    tags: note.tags || [],
-                    color: note.color || '#6366f1',
-                    cornellCues: note.cornellCues || '',
-                    cornellSummary: note.cornellSummary || '',
-                    code: note.code || '',
-                    language: note.language || 'text'
-                };
-                const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+                note.title = (titleInput ? titleInput.value : note.title) || 'Untitled Note';
+                if (textEdit) note.content = textEdit.innerHTML || '';
                 if (this.app && typeof this.app.openShareModal === 'function') {
                     this.app.openShareModal({
-                        title: payload.title,
-                        typeLabel: 'notebook',
-                        buildUrl: (access, sid) => `${window.location.origin}${window.location.pathname}#notes?access=${access}&sid=${encodeURIComponent(sid)}&note=${encodeURIComponent(encoded)}`
+                        localKey: 'note:' + note.id,
+                        docType: 'note',
+                        title: note.title,
+                        typeLabel: 'note',
+                        getPayload: () => this.app.buildNoteSharePayload(note)
                     });
                 }
             });

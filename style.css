@@ -6845,6 +6845,167 @@ body.theme-dark .shared-access-badge.is-edit {
     color: var(--text-muted, #64748b);
 }
 
+body.shared-notebook-mode #notes-panel .note-selector-sidebar {
+    display: block !important;
+}
+
+body.shared-notebook-mode #notes-panel .workspace-grid {
+    grid-template-columns: 260px 1fr !important;
+    gap: 16px !important;
+}
+
+.binder-share-btn {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 4;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    border: 1px solid var(--border-color, #e2e8f0);
+    background: var(--bg-card, #ffffff);
+    color: #4f46e5;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    opacity: 0.88;
+    transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease;
+}
+
+.binder-share-btn:hover {
+    opacity: 1;
+    transform: translateY(-1px);
+    background: rgba(79, 70, 229, 0.08);
+}
+
+.shared-link-toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--border-color, #e2e8f0);
+    border-radius: 10px;
+    background: var(--bg-input, #f8fafc);
+}
+
+.shared-switch {
+    position: relative;
+    display: inline-block;
+    width: 42px;
+    height: 24px;
+    flex-shrink: 0;
+}
+
+.shared-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.shared-switch-slider {
+    position: absolute;
+    cursor: pointer;
+    inset: 0;
+    background-color: #cbd5e1;
+    transition: 0.2s;
+    border-radius: 999px;
+}
+
+.shared-switch-slider:before {
+    position: absolute;
+    content: "";
+    height: 18px;
+    width: 18px;
+    left: 3px;
+    bottom: 3px;
+    background-color: #ffffff;
+    transition: 0.2s;
+    border-radius: 50%;
+}
+
+.shared-switch input:checked + .shared-switch-slider {
+    background-color: #4f46e5;
+}
+
+.shared-switch input:checked + .shared-switch-slider:before {
+    transform: translateX(18px);
+}
+
+.shared-collab-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    background: var(--bg-input, #f1f5f9);
+    color: var(--text-main, #0f172a);
+    border: 1px solid var(--border-color, #e2e8f0);
+}
+
+.collab-avatar {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #4f46e5;
+    color: #ffffff;
+    font-size: 0.65rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.collab-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #10b981;
+}
+
+.shared-sync-pill {
+    font-size: 0.72rem;
+    color: var(--text-muted, #64748b);
+    font-weight: 500;
+}
+
+.shared-error-card {
+    max-width: 440px;
+    margin: 80px auto;
+    padding: 32px 24px;
+    text-align: center;
+    background: var(--bg-card, #ffffff);
+    border: 1px solid var(--border-color, #e2e8f0);
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+}
+
+.shared-error-icon {
+    width: 48px;
+    height: 48px;
+    margin: 0 auto 14px;
+    border-radius: 12px;
+    background: rgba(239, 68, 68, 0.12);
+    color: #ef4444;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.shared-error-card h2 {
+    margin: 0 0 8px;
+    font-size: 1.15rem;
+}
+
+.shared-error-card p {
+    margin: 0 0 18px;
+    font-size: 0.88rem;
+    color: var(--text-muted, #64748b);
+}
+
 /* Zettelkasten Note Link Popover & Link Styling */
 #notes-panel .note-link-popover {
     position: absolute;

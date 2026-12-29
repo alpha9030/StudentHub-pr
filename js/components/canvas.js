@@ -450,6 +450,14 @@ class CanvasBoard {
                 items: this.items,
                 updatedAt: new Date().toISOString()
             };
+
+            if (this.app && this.app.activeShareSession && this.app.activeShareSession.docType === 'canvas') {
+                this.app.syncActiveShareContent();
+                const badge = this.shell?.querySelector('#miro-save-status');
+                if (badge) badge.textContent = 'Live Sync';
+                return;
+            }
+
             localStorage.setItem(this.storageKey, JSON.stringify(payload));
             localStorage.setItem(this.activeBoardStorageKey, this.currentBoardId);
 
@@ -462,6 +470,13 @@ class CanvasBoard {
             else boards.unshift(entry);
             this.setSavedBoards(boards.slice(0, 30));
 
+            if (this.app && typeof this.app.getShareOwnership === 'function') {
+                const ownedShare = this.app.getShareOwnership('canvas:' + this.currentBoardId);
+                if (ownedShare && ownedShare.shareId) {
+                    this.app.scheduleSharePush(ownedShare.shareId, payload.title, payload, ownedShare.ownerToken, false);
+                }
+            }
+
             const badge = this.shell?.querySelector('#miro-save-status');
             if (badge) {
                 const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -469,6 +484,35 @@ class CanvasBoard {
             }
             this.renderSavedSidebar();
         } catch (_) { /* ignore quota errors */ }
+    }
+
+    applyRemoteBoardState(payload, effectiveAccess) {
+        const accessChanged = this.sharedAccessMode !== effectiveAccess;
+        this.sharedAccessMode = effectiveAccess;
+        if (accessChanged && this.shell && this.shell.parentElement) {
+            this.sharedBoardPayload = {
+                title: payload.title || this.boardTitle || 'Shared Canvas',
+                items: Array.isArray(payload.items) ? payload.items : [],
+                panX: payload.panX ?? this.panX,
+                panY: payload.panY ?? this.panY,
+                zoom: payload.zoom ?? this.zoom
+            };
+            this.render(this.shell.parentElement);
+            return;
+        }
+        if (payload.title) {
+            this.boardTitle = payload.title;
+            const titleInp = this.shell?.querySelector('#miro-board-title');
+            if (titleInp && document.activeElement !== titleInp) {
+                titleInp.value = payload.title;
+            }
+        }
+        if (Array.isArray(payload.items)) {
+            this.items = JSON.parse(JSON.stringify(payload.items));
+            if (typeof this.renderBoard === 'function') {
+                this.renderBoard();
+            }
+        }
     }
 
     renderSavedSidebar() {
@@ -2181,21 +2225,26 @@ class CanvasBoard {
     }
 
     copyShareableBoardLink(shell) {
-        const payload = {
+        if (!this.currentBoardId) {
+            this.currentBoardId = 'board_' + Date.now().toString(36);
+        }
+        const getPayload = () => ({
             title: this.boardTitle || 'Shared Canvas',
             items: this.items || [],
             panX: this.panX || 0,
             panY: this.panY || 0,
             zoom: this.zoom || 1
-        };
-        const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+        });
         if (this.app && typeof this.app.openShareModal === 'function') {
             this.app.openShareModal({
+                localKey: 'canvas:' + this.currentBoardId,
+                docType: 'canvas',
                 title: this.boardTitle || 'Drawing Canvas',
                 typeLabel: 'drawing canvas',
-                buildUrl: (access, sid) => `${window.location.origin}${window.location.pathname}#canvas?access=${access}&sid=${encodeURIComponent(sid)}&board=${encodeURIComponent(encoded)}`
+                getPayload
             });
         } else {
+            const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(getPayload()))));
             const shareUrl = `${window.location.origin}${window.location.pathname}#canvas?access=view&board=${encodeURIComponent(encoded)}`;
             this.copyShareableText(shareUrl);
         }
@@ -2465,9 +2514,25 @@ class CanvasBoard {
                 const title = (this.note && this.note.title) ? `${this.note.title} (Sketch)` : 'Shared Sketch';
                 if (this.app && typeof this.app.openShareModal === 'function') {
                     this.app.openShareModal({
+                        localKey: 'sketch:' + ((this.note && this.note.id) || 'inline'),
+                        docType: 'canvas',
                         title,
                         typeLabel: 'drawing canvas',
-                        buildUrl: (access, sid) => `${window.location.origin}${window.location.pathname}#canvas?access=${access}&sid=${encodeURIComponent(sid)}&drawing=${encodeURIComponent(dataUrl)}`
+                        getPayload: () => ({
+                            title,
+                            items: [{
+                                id: 'it_sketch_' + Date.now().toString(36),
+                                type: 'image',
+                                x: 80,
+                                y: 80,
+                                w: 720,
+                                h: 440,
+                                src: dataUrl
+                            }],
+                            panX: 0,
+                            panY: 0,
+                            zoom: 1
+                        })
                     });
                 } else {
                     const shareUrl = `${window.location.origin}${window.location.pathname}#canvas?access=view&drawing=${encodeURIComponent(dataUrl)}`;

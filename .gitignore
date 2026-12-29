@@ -1,4 +1,5 @@
 students.db
+shared_docs.db
 __pycache__/
 *.pyc
 *.bak
