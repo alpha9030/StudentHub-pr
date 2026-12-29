@@ -11,9 +11,6 @@ class CanvasBoard {
         this.shapeTools = new Set(['line', 'arrow', 'rect', 'circle', 'triangle', 'rhombus']);
         this.canvas = null;
         this.ctx = null;
-        this.sharedBoardPayload = null;
-        this.sharedAccessMode = null;
-        this.sharedDrawingData = null;
         this.standaloneDrawingData = null;
         this._themeObserver = null;
 
@@ -92,9 +89,6 @@ class CanvasBoard {
 
     renderWhiteboard(container) {
         this.loadBoardState();
-        if (this.sharedAccessMode === 'view') {
-            this.activeTool = 'pan';
-        }
 
         const stickyPalette = ['#fef08a', '#fed7aa', '#fbcfe8', '#ddd6fe', '#bfdbfe', '#bbf7d0'];
         const strokePalette = this.getThemeStrokeColors();
@@ -159,10 +153,6 @@ class CanvasBoard {
 
                 <!-- Top-Right Board Actions -->
                 <div class="miro-floating-pill miro-top-right">
-                    <button class="miro-icon-btn" id="miro-btn-share" title="Copy shareable link to this canvas">
-                        <i data-lucide="share-2" style="width:14px;height:14px;color:#4f46e5;"></i>
-                        <span>Share</span>
-                    </button>
                     <button class="miro-icon-btn" id="miro-btn-save-note" title="Save drawing as a Note in StudentHub">
                         <i data-lucide="file-plus" style="width:14px;height:14px;color:#4f46e5;"></i>
                         <span>Save to Notes</span>
@@ -451,13 +441,6 @@ class CanvasBoard {
                 updatedAt: new Date().toISOString()
             };
 
-            if (this.app && this.app.activeShareSession && this.app.activeShareSession.docType === 'canvas') {
-                this.app.syncActiveShareContent();
-                const badge = this.shell?.querySelector('#miro-save-status');
-                if (badge) badge.textContent = 'Live Sync';
-                return;
-            }
-
             localStorage.setItem(this.storageKey, JSON.stringify(payload));
             localStorage.setItem(this.activeBoardStorageKey, this.currentBoardId);
 
@@ -470,13 +453,6 @@ class CanvasBoard {
             else boards.unshift(entry);
             this.setSavedBoards(boards.slice(0, 30));
 
-            if (this.app && typeof this.app.getShareOwnership === 'function') {
-                const ownedShare = this.app.getShareOwnership('canvas:' + this.currentBoardId);
-                if (ownedShare && ownedShare.shareId) {
-                    this.app.scheduleSharePush(ownedShare.shareId, payload.title, payload, ownedShare.ownerToken, false);
-                }
-            }
-
             const badge = this.shell?.querySelector('#miro-save-status');
             if (badge) {
                 const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -484,35 +460,6 @@ class CanvasBoard {
             }
             this.renderSavedSidebar();
         } catch (_) { /* ignore quota errors */ }
-    }
-
-    applyRemoteBoardState(payload, effectiveAccess) {
-        const accessChanged = this.sharedAccessMode !== effectiveAccess;
-        this.sharedAccessMode = effectiveAccess;
-        if (accessChanged && this.shell && this.shell.parentElement) {
-            this.sharedBoardPayload = {
-                title: payload.title || this.boardTitle || 'Shared Canvas',
-                items: Array.isArray(payload.items) ? payload.items : [],
-                panX: payload.panX ?? this.panX,
-                panY: payload.panY ?? this.panY,
-                zoom: payload.zoom ?? this.zoom
-            };
-            this.render(this.shell.parentElement);
-            return;
-        }
-        if (payload.title) {
-            this.boardTitle = payload.title;
-            const titleInp = this.shell?.querySelector('#miro-board-title');
-            if (titleInp && document.activeElement !== titleInp) {
-                titleInp.value = payload.title;
-            }
-        }
-        if (Array.isArray(payload.items)) {
-            this.items = JSON.parse(JSON.stringify(payload.items));
-            if (typeof this.renderBoard === 'function') {
-                this.renderBoard();
-            }
-        }
     }
 
     renderSavedSidebar() {
@@ -583,20 +530,6 @@ class CanvasBoard {
 
     loadBoardState() {
         try {
-            if (this.sharedBoardPayload && Array.isArray(this.sharedBoardPayload.items)) {
-                const payload = this.sharedBoardPayload;
-                this.sharedBoardPayload = null;
-                this.currentBoardId = 'board_shared_' + Date.now().toString(36);
-                this.items = payload.items;
-                this.boardTitle = payload.title || 'Shared Canvas';
-                this.panX = typeof payload.panX === 'number' ? payload.panX : 0;
-                this.panY = typeof payload.panY === 'number' ? payload.panY : 0;
-                this.zoom = typeof payload.zoom === 'number' ? payload.zoom : 1;
-                this.history = [JSON.stringify(this.items)];
-                this.historyIndex = 0;
-                this.saveBoardState();
-                return;
-            }
             const boards = this.getSavedBoards();
             const activeId = localStorage.getItem(this.activeBoardStorageKey);
             let board = boards.find(b => b.id === activeId) || boards[0];
@@ -787,31 +720,11 @@ class CanvasBoard {
         });
         shell.querySelector('#miro-btn-fit').addEventListener('click', () => this.fitToScreen());
         shell.querySelector('#miro-btn-save').addEventListener('click', () => this.saveBoardState(true));
-        shell.querySelector('#miro-btn-share').addEventListener('click', () => this.copyShareableBoardLink(shell));
         shell.querySelector('#miro-btn-boards').addEventListener('click', () => this.openBoardsModal());
         shell.querySelector('#miro-btn-save-note').addEventListener('click', () => this.saveBoardToNotes());
         shell.querySelector('#miro-btn-export').addEventListener('click', () => this.openExportModal());
 
         this.setupWhiteboardThemeSync(shell);
-
-        const isShared = Boolean(this.sharedAccessMode);
-        const isViewOnly = this.sharedAccessMode === 'view';
-        if (isShared) {
-            const sidebar = shell.querySelector('#miro-saved-sidebar');
-            if (sidebar) sidebar.style.display = 'none';
-            const toggleSb = shell.querySelector('#miro-btn-toggle-sidebar');
-            if (toggleSb) toggleSb.style.display = 'none';
-            const boardsBtn = shell.querySelector('#miro-btn-boards');
-            if (boardsBtn) boardsBtn.style.display = 'none';
-        }
-        if (isViewOnly) {
-            ['#miro-left-dock', '#miro-context-bar', '#miro-flyout', '#miro-btn-clear', '#miro-btn-save', '#miro-btn-save-copy', '#miro-btn-save-note', '.miro-bottom-left'].forEach(sel => {
-                const el = shell.querySelector(sel);
-                if (el) el.style.display = 'none';
-            });
-            const titleEl = shell.querySelector('#miro-board-title');
-            if (titleEl) titleEl.setAttribute('readonly', 'true');
-        }
 
         // Saved Boards modal controls
         shell.querySelector('#miro-close-boards').addEventListener('click', () => {
@@ -878,8 +791,8 @@ class CanvasBoard {
             startScreen = sp;
             startWorld = wp;
 
-            // Middle mouse or Space+click or Pan tool or View-Only shared mode
-            if (e.button === 1 || this.spacePressed || this.activeTool === 'pan' || this.sharedAccessMode === 'view') {
+            // Middle mouse or Space+click or Pan tool
+            if (e.button === 1 || this.spacePressed || this.activeTool === 'pan') {
                 mode = 'pan';
                 canvas.style.cursor = 'grabbing';
                 return;
@@ -1204,8 +1117,6 @@ class CanvasBoard {
                 e.preventDefault();
                 return;
             }
-
-            if (this.sharedAccessMode === 'view') return;
 
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
                 e.preventDefault();
@@ -2197,59 +2108,6 @@ class CanvasBoard {
     // 2. NOTE INSIGHT SKETCH OVERLAY (Notes Editor Overlay Mode)
     // =========================================================================
 
-    async copyShareableText(text) {
-        let copied = false;
-        try {
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                await navigator.clipboard.writeText(text);
-                copied = true;
-            }
-        } catch (_) {
-            copied = false;
-        }
-        if (!copied) {
-            const ta = document.createElement('textarea');
-            ta.value = text;
-            ta.style.position = 'fixed';
-            ta.style.opacity = '0';
-            document.body.appendChild(ta);
-            ta.select();
-            try {
-                copied = document.execCommand('copy');
-            } catch (_) {
-                copied = false;
-            }
-            ta.remove();
-        }
-        return copied;
-    }
-
-    copyShareableBoardLink(shell) {
-        if (!this.currentBoardId) {
-            this.currentBoardId = 'board_' + Date.now().toString(36);
-        }
-        const getPayload = () => ({
-            title: this.boardTitle || 'Shared Canvas',
-            items: this.items || [],
-            panX: this.panX || 0,
-            panY: this.panY || 0,
-            zoom: this.zoom || 1
-        });
-        if (this.app && typeof this.app.openShareModal === 'function') {
-            this.app.openShareModal({
-                localKey: 'canvas:' + this.currentBoardId,
-                docType: 'canvas',
-                title: this.boardTitle || 'Drawing Canvas',
-                typeLabel: 'drawing canvas',
-                getPayload
-            });
-        } else {
-            const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(getPayload()))));
-            const shareUrl = `${window.location.origin}${window.location.pathname}#canvas?access=view&board=${encodeURIComponent(encoded)}`;
-            this.copyShareableText(shareUrl);
-        }
-    }
-
     setupWhiteboardThemeSync(shell) {
         const syncStrokePalette = () => {
             const swatchGrid = shell.querySelector('#miro-stroke-swatches');
@@ -2319,7 +2177,6 @@ class CanvasBoard {
                     </div>
 
                     <div style="margin-left: auto; display: inline-flex; align-items: center; gap: 6px;">
-                        <button class="btn btn-secondary btn-sm" id="btn-draw-share" title="Copy shareable link"><i data-lucide="share-2"></i><span>Share</span></button>
                         <button class="btn btn-secondary btn-sm" id="btn-draw-clear" title="Clear sketch"><i data-lucide="rotate-ccw"></i><span>Clear</span></button>
                     </div>
                 </div>
@@ -2351,7 +2208,7 @@ class CanvasBoard {
         this.ctx.lineCap = 'round';
         this.ctx.lineJoin = 'round';
 
-        const initialSrc = (this.note && this.note.drawingData) || this.sharedDrawingData;
+        const initialSrc = this.note && this.note.drawingData;
         if (initialSrc) {
             const img = new Image();
             img.onload = () => {
@@ -2504,46 +2361,8 @@ class CanvasBoard {
             });
         });
 
-        const shareBtn = container.querySelector('#btn-draw-share');
-        if (shareBtn) {
-            shareBtn.addEventListener('click', () => {
-                let dataUrl = this.canvas.toDataURL('image/webp', 0.82);
-                if (!dataUrl || !dataUrl.startsWith('data:image/webp')) {
-                    dataUrl = this.canvas.toDataURL('image/png');
-                }
-                const title = (this.note && this.note.title) ? `${this.note.title} (Sketch)` : 'Shared Sketch';
-                if (this.app && typeof this.app.openShareModal === 'function') {
-                    this.app.openShareModal({
-                        localKey: 'sketch:' + ((this.note && this.note.id) || 'inline'),
-                        docType: 'canvas',
-                        title,
-                        typeLabel: 'drawing canvas',
-                        getPayload: () => ({
-                            title,
-                            items: [{
-                                id: 'it_sketch_' + Date.now().toString(36),
-                                type: 'image',
-                                x: 80,
-                                y: 80,
-                                w: 720,
-                                h: 440,
-                                src: dataUrl
-                            }],
-                            panX: 0,
-                            panY: 0,
-                            zoom: 1
-                        })
-                    });
-                } else {
-                    const shareUrl = `${window.location.origin}${window.location.pathname}#canvas?access=view&drawing=${encodeURIComponent(dataUrl)}`;
-                    this.copyShareableText(shareUrl);
-                }
-            });
-        }
-
         container.querySelector('#btn-draw-clear').addEventListener('click', () => {
             this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-            this.sharedDrawingData = null;
             if (this.note) {
                 delete this.note.drawingData;
                 this.app.saveToLocalStorage();
